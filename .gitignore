@@ -21,8 +21,7 @@ ENV/
 
 # PyInstaller
 *.manifest
-# Keep our custom spec file
-# *.spec
+*.spec
 
 # Installer logs
 pip-log.txt
