@@ -4,30 +4,29 @@ Simple Live Spectrum Viewer - Stable Windows App
 Real-time WiFi spectrum visualization without complex 3D plotting.
 """
 
-import tkinter as tk
-from tkinter import scrolledtext
+import math
+import os
+import sys
 import threading
 import time
-import math
-import sys
-import os
+import tkinter as tk
 
 # Add parent directory to path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 try:
-    from spectrum_grabber.wifi_scanner import scan_wifi_cross_platform, WiFiScanError
+    from spectrum_grabber.wifi_scanner import WiFiScanError, scan_wifi_cross_platform
 except ImportError:
     scan_wifi_cross_platform = None
     WiFiScanError = Exception
 
 # Import our modular components
-from .network_analyzer import NetworkAnalyzer
-from .security_assessor import SecurityAssessor
+from .gui_components import SpectrumGUI
 from .interference_analyzer import InterferenceAnalyzer
 from .lidar_mapper import LidarMapper
+from .network_analyzer import NetworkAnalyzer
 from .network_details import NetworkDetailsGenerator
-from .gui_components import SpectrumGUI
+from .security_assessor import SecurityAssessor
 
 
 class SimpleLiveViewer:
@@ -48,15 +47,13 @@ class SimpleLiveViewer:
         self.network_analyzer = NetworkAnalyzer()
         self.security_assessor = SecurityAssessor()
         self.lidar_mapper = LidarMapper()
-        
+
         # Initialize interference analyzer (will be updated with networks)
         self.interference_analyzer = InterferenceAnalyzer([])
-        
+
         # Initialize details generator
         self.details_generator = NetworkDetailsGenerator(
-            self.network_analyzer, 
-            self.security_assessor, 
-            self.interference_analyzer
+            self.network_analyzer, self.security_assessor, self.interference_analyzer
         )
 
         # Initialize GUI components
@@ -70,16 +67,10 @@ class SimpleLiveViewer:
         self.last_mouse_y = 0
 
         # Colors for bands
-        self.band_colors = {
-            '2.4GHz': '#FF4444',
-            '5GHz': '#4444FF',
-            '6GHz': '#FF44FF'
-        }
+        self.band_colors = {'2.4GHz': '#FF4444', '5GHz': '#4444FF', '6GHz': '#FF44FF'}
 
         self.gui.setup_gui()
         self.start_auto_scan()
-
-
 
     def start_auto_scan(self):
         """Start automatic scanning in background."""
@@ -106,7 +97,7 @@ class SimpleLiveViewer:
                             'frequency_mhz': ap.frequency_mhz,
                             'band': ap.band,
                             'auth': ap.auth,
-                            'cipher': ap.cipher
+                            'cipher': ap.cipher,
                         }
                         self.networks.append(network)
                     # Enrich with stable ID and history
@@ -144,13 +135,15 @@ class SimpleLiveViewer:
             if random.random() > 0.3:  # Sometimes networks disappear
                 network = {
                     'ssid': net['ssid'],
-                    'bssid': f"aa:bb:cc:dd:ee:{random.randint(10,99)}",
+                    'bssid': f"aa:bb:cc:dd:ee:{random.randint(10, 99)}",
                     'signal_percent': random.randint(30, 100),
                     'channel': net['channel'],
-                    'frequency_mhz': 2412 + (net['channel']-1)*5 if net['band'] == '2.4GHz' else 5000 + net['channel']*5,
+                    'frequency_mhz': 2412 + (net['channel'] - 1) * 5
+                    if net['band'] == '2.4GHz'
+                    else 5000 + net['channel'] * 5,
                     'band': net['band'],
                     'auth': 'WPA2',
-                    'cipher': 'AES'
+                    'cipher': 'AES',
                 }
                 self.networks.append(network)
 
@@ -167,18 +160,22 @@ class SimpleLiveViewer:
         sorted_networks = sorted(self.networks, key=lambda x: x['signal_percent'], reverse=True)
 
         # Assign stable IDs and calculate distances
-        for i, net in enumerate(sorted_networks):
+        for _i, net in enumerate(sorted_networks):
             # Use stable custom ID based on BSSID/band/channel
             custom_id = net.get('custom_id') or self.get_stable_id(net)
             net['custom_id'] = custom_id
 
             # Calculate distance estimate
-            distance = self.network_analyzer.calculate_network_distance(net['signal_percent'], net['frequency_mhz'])
+            distance = self.network_analyzer.calculate_network_distance(
+                net['signal_percent'], net['frequency_mhz']
+            )
             net['distance_estimate'] = distance
 
             # Create display text with ID and distance
-            band_icon = "🔴" if net['band'] == '2.4GHz' else "🔵" if net['band'] == '5GHz' else "🟣"
-            signal_bars = "█" * (net['signal_percent'] // 20) + "░" * (5 - net['signal_percent'] // 20)
+            "🔴" if net['band'] == '2.4GHz' else "🔵" if net['band'] == '5GHz' else "🟣"
+            signal_bars = "█" * (net['signal_percent'] // 20) + "░" * (
+                5 - net['signal_percent'] // 20
+            )
 
             # Format: [ID] SSID | Signal | Distance | Channel
             display_text = f"[{custom_id}] {net['ssid'][:15]:15} {signal_bars} {net['signal_percent']:3d}% {distance:>6} Ch{net['channel']:2d}"
@@ -207,8 +204,14 @@ class SimpleLiveViewer:
         center_y = (height // 2) + self.pan_y
 
         if not self.networks:
-            self.canvas.create_text(center_x, center_y, text="🔍 Scanning for networks...\nMove around to map environment",
-                                   fill="#666666", font=('Arial', 14), justify=tk.CENTER)
+            self.canvas.create_text(
+                center_x,
+                center_y,
+                text="🔍 Scanning for networks...\nMove around to map environment",
+                fill="#666666",
+                font=('Arial', 14),
+                justify=tk.CENTER,
+            )
             return
 
         # Update environment mapping based on RF signals
@@ -216,19 +219,24 @@ class SimpleLiveViewer:
 
         if self.mapping_mode.get():
             # LIDAR-style room mapping mode
-            self.lidar_mapper.draw_lidar_room_mapping(self.canvas, center_x, center_y, width, height, self.zoom_level)
+            self.lidar_mapper.draw_lidar_room_mapping(
+                self.canvas, center_x, center_y, width, height, self.zoom_level
+            )
             self.draw_lidar_network_points(center_x, center_y, self.zoom_level)
         else:
             # Traditional spectrum view
             self.draw_traditional_spectrum(center_x, center_y, width, height)
 
         # Draw UI elements
-        self.gui.draw_mapping_ui(self.canvas, width, height, self.zoom_level, 
-                                self.lidar_mapper.environment_points, 
-                                self.lidar_mapper.wave_reflections, 
-                                self.mapping_mode.get())
-
-
+        self.gui.draw_mapping_ui(
+            self.canvas,
+            width,
+            height,
+            self.zoom_level,
+            self.lidar_mapper.environment_points,
+            self.lidar_mapper.wave_reflections,
+            self.mapping_mode.get(),
+        )
 
     def on_network_select(self, event):
         """Handle network selection in listbox."""
@@ -245,7 +253,9 @@ class SimpleLiveViewer:
                 if 'custom_id' not in network:
                     network['custom_id'] = self.network_analyzer.get_stable_id(network)
                 if 'distance_estimate' not in network:
-                    network['distance_estimate'] = self.network_analyzer.calculate_network_distance(network['signal_percent'], network['frequency_mhz'])
+                    network['distance_estimate'] = self.network_analyzer.calculate_network_distance(
+                        network['signal_percent'], network['frequency_mhz']
+                    )
 
                 # Show details
                 self.show_network_details(network)
@@ -274,7 +284,9 @@ class SimpleLiveViewer:
                 if 'custom_id' not in network:
                     network['custom_id'] = self.network_analyzer.get_stable_id(network)
                 if 'distance_estimate' not in network:
-                    network['distance_estimate'] = self.network_analyzer.calculate_network_distance(network['signal_percent'], network['frequency_mhz'])
+                    network['distance_estimate'] = self.network_analyzer.calculate_network_distance(
+                        network['signal_percent'], network['frequency_mhz']
+                    )
 
                 # Show details immediately
                 self.show_network_details(network)
@@ -286,13 +298,9 @@ class SimpleLiveViewer:
         self.details_text.delete(1.0, tk.END)
         self.details_text.insert(1.0, details)
 
-
-
     def update_status(self, message, color):
         """Update status label."""
         self.root.after(0, lambda: self.status_label.config(text=message, fg=color))
-
-
 
     def draw_lidar_room_mapping(self, center_x, center_y, width, height):
         """Draw LIDAR-style room mapping visualization."""
@@ -329,39 +337,63 @@ class SimpleLiveViewer:
 
             # Vertical lines
             if 0 <= x <= self.canvas.winfo_width():
-                self.canvas.create_line(x, 0, x, self.canvas.winfo_height(),
-                                       fill=grid_color, width=1, dash=(2, 4))
+                self.canvas.create_line(
+                    x, 0, x, self.canvas.winfo_height(), fill=grid_color, width=1, dash=(2, 4)
+                )
 
             # Horizontal lines
             if 0 <= y <= self.canvas.winfo_height():
-                self.canvas.create_line(0, y, self.canvas.winfo_width(), y,
-                                       fill=grid_color, width=1, dash=(2, 4))
+                self.canvas.create_line(
+                    0, y, self.canvas.winfo_width(), y, fill=grid_color, width=1, dash=(2, 4)
+                )
 
         # Draw range circles
         for radius in [50, 100, 150]:
             scaled_radius = int(radius * scale)
-            self.canvas.create_oval(center_x - scaled_radius, center_y - scaled_radius,
-                                   center_x + scaled_radius, center_y + scaled_radius,
-                                   outline="#2d5a2d", width=1, dash=(3, 3))
+            self.canvas.create_oval(
+                center_x - scaled_radius,
+                center_y - scaled_radius,
+                center_x + scaled_radius,
+                center_y + scaled_radius,
+                outline="#2d5a2d",
+                width=1,
+                dash=(3, 3),
+            )
 
     def draw_scanner_position(self, center_x, center_y, scale):
         """Draw our scanner position like VR headset."""
         size = int(12 * scale)
 
         # Scanner body (like VR headset)
-        self.canvas.create_oval(center_x - size, center_y - size,
-                               center_x + size, center_y + size,
-                               fill="#00FF00", outline="#FFFFFF", width=2)
+        self.canvas.create_oval(
+            center_x - size,
+            center_y - size,
+            center_x + size,
+            center_y + size,
+            fill="#00FF00",
+            outline="#FFFFFF",
+            width=2,
+        )
 
         # Scanner direction indicator
-        self.canvas.create_line(center_x, center_y,
-                               center_x, center_y - int(20 * scale),
-                               fill="#00FF00", width=3, arrow=tk.LAST)
+        self.canvas.create_line(
+            center_x,
+            center_y,
+            center_x,
+            center_y - int(20 * scale),
+            fill="#00FF00",
+            width=3,
+            arrow=tk.LAST,
+        )
 
         # Scanner label
-        self.canvas.create_text(center_x, center_y - int(35 * scale),
-                               text="RF SCANNER", fill="#00FF00",
-                               font=('Arial', int(8 * scale), 'bold'))
+        self.canvas.create_text(
+            center_x,
+            center_y - int(35 * scale),
+            text="RF SCANNER",
+            fill="#00FF00",
+            font=('Arial', int(8 * scale), 'bold'),
+        )
 
     def draw_environment_obstacles(self, center_x, center_y, scale):
         """Draw detected obstacles and walls."""
@@ -378,15 +410,27 @@ class SimpleLiveViewer:
                 size = int(6 * scale)
 
             # Draw obstacle point
-            self.canvas.create_oval(x - size//2, y - size//2,
-                                   x + size//2, y + size//2,
-                                   fill=color, outline="#FFFFFF", width=1)
+            self.canvas.create_oval(
+                x - size // 2,
+                y - size // 2,
+                x + size // 2,
+                y + size // 2,
+                fill=color,
+                outline="#FFFFFF",
+                width=1,
+            )
 
             # Confidence indicator
             confidence_radius = int(obstacle['confidence'] * 15 * scale)
-            self.canvas.create_oval(x - confidence_radius, y - confidence_radius,
-                                   x + confidence_radius, y + confidence_radius,
-                                   outline=color, width=1, dash=(1, 2))
+            self.canvas.create_oval(
+                x - confidence_radius,
+                y - confidence_radius,
+                x + confidence_radius,
+                y + confidence_radius,
+                outline=color,
+                width=1,
+                dash=(1, 2),
+            )
 
     def draw_rf_wave_paths(self, center_x, center_y, scale):
         """Draw RF wave propagation paths."""
@@ -404,12 +448,14 @@ class SimpleLiveViewer:
                 color = "#4444FF"  # Blue for 5GHz
 
             # Draw wave path
-            self.canvas.create_line(center_x, center_y, end_x, end_y,
-                                   fill=color, width=2, dash=(4, 2))
+            self.canvas.create_line(
+                center_x, center_y, end_x, end_y, fill=color, width=2, dash=(4, 2)
+            )
 
             # Draw reflection point
-            self.canvas.create_oval(end_x - 4, end_y - 4, end_x + 4, end_y + 4,
-                                   fill=color, outline="#FFFFFF", width=1)
+            self.canvas.create_oval(
+                end_x - 4, end_y - 4, end_x + 4, end_y + 4, fill=color, outline="#FFFFFF", width=1
+            )
 
     def draw_lidar_network_points(self, center_x, center_y, scale):
         """Draw networks as LIDAR-style point cloud."""
@@ -435,24 +481,41 @@ class SimpleLiveViewer:
             point_size = max(3, int(signal / 20 * scale))
 
             # Draw network point
-            self.canvas.create_oval(x - point_size, y - point_size,
-                                   x + point_size, y + point_size,
-                                   fill=color, outline="#FFFFFF", width=1)
+            self.canvas.create_oval(
+                x - point_size,
+                y - point_size,
+                x + point_size,
+                y + point_size,
+                fill=color,
+                outline="#FFFFFF",
+                width=1,
+            )
 
             # Draw signal strength indicator
             for ring in range(1, 4):
                 ring_radius = point_size + ring * int(3 * scale)
                 alpha = max(0.1, (signal - ring * 20) / 100)
                 if alpha > 0:
-                    self.canvas.create_oval(x - ring_radius, y - ring_radius,
-                                           x + ring_radius, y + ring_radius,
-                                           outline=color, width=1, dash=(1, 3))
+                    self.canvas.create_oval(
+                        x - ring_radius,
+                        y - ring_radius,
+                        x + ring_radius,
+                        y + ring_radius,
+                        outline=color,
+                        width=1,
+                        dash=(1, 3),
+                    )
 
             # Network label for strong signals
             if signal > 60:
                 label_y = y - int(15 * scale)
-                self.canvas.create_text(x, label_y, text=network['ssid'][:8],
-                                       fill="#FFFFFF", font=('Arial', int(7 * scale)))
+                self.canvas.create_text(
+                    x,
+                    label_y,
+                    text=network['ssid'][:8],
+                    fill="#FFFFFF",
+                    font=('Arial', int(7 * scale)),
+                )
 
     def draw_estimated_room_boundaries(self, center_x, center_y, scale):
         """Draw estimated room boundaries based on RF analysis."""
@@ -473,8 +536,7 @@ class SimpleLiveViewer:
                 x2 = center_x + int(p2['x'] * scale)
                 y2 = center_y + int(p2['y'] * scale)
 
-                self.canvas.create_line(x1, y1, x2, y2,
-                                       fill="#666666", width=2, dash=(5, 5))
+                self.canvas.create_line(x1, y1, x2, y2, fill="#666666", width=2, dash=(5, 5))
 
     def draw_traditional_spectrum(self, center_x, center_y, width, height):
         """Draw traditional spectrum view."""
@@ -490,18 +552,21 @@ class SimpleLiveViewer:
         """Draw mapping UI elements."""
         # Zoom indicator
         zoom_text = f"Zoom: {int(self.zoom_level * 100)}%"
-        self.canvas.create_text(width - 80, 20, text=zoom_text,
-                               fill="#00FFFF", font=('Arial', 10))
+        self.canvas.create_text(width - 80, 20, text=zoom_text, fill="#00FFFF", font=('Arial', 10))
 
         # Mapping stats
-        stats_text = f"Obstacles: {len(self.environment_points)}\nReflections: {len(self.wave_reflections)}"
-        self.canvas.create_text(20, height - 40, text=stats_text, anchor="w",
-                               fill="#CCCCCC", font=('Arial', 9))
+        stats_text = (
+            f"Obstacles: {len(self.environment_points)}\nReflections: {len(self.wave_reflections)}"
+        )
+        self.canvas.create_text(
+            20, height - 40, text=stats_text, anchor="w", fill="#CCCCCC", font=('Arial', 9)
+        )
 
         # Mode indicator
         mode_text = "🗺️ LIDAR Mapping Mode" if self.mapping_mode.get() else "📊 Traditional View"
-        self.canvas.create_text(width // 2, 20, text=mode_text,
-                               fill="#00FFFF", font=('Arial', 12, 'bold'))
+        self.canvas.create_text(
+            width // 2, 20, text=mode_text, fill="#00FFFF", font=('Arial', 12, 'bold')
+        )
 
     # Mouse and zoom control methods
     def zoom_in(self):
@@ -575,10 +640,9 @@ def main():
     except Exception as e:
         print(f"❌ Error: {e}")
         import traceback
+
         traceback.print_exc()
 
 
 if __name__ == "__main__":
     main()
-
-

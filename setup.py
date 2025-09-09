@@ -3,8 +3,9 @@
 Setup script for SpectrumAnalyzer Pro
 """
 
-from setuptools import setup, find_packages
 from pathlib import Path
+
+from setuptools import find_packages, setup
 
 # Read the README file
 this_directory = Path(__file__).parent
@@ -12,7 +13,7 @@ long_description = (this_directory / "README.md").read_text(encoding='utf-8')
 
 # Read requirements
 requirements = []
-with open('requirements.txt', 'r') as f:
+with open('requirements.txt') as f:
     for line in f:
         line = line.strip()
         if line and not line.startswith('#'):
@@ -59,7 +60,7 @@ setup(
             'pyinstaller>=5.0',
             'setuptools>=65.0',
             'wheel>=0.38',
-        ]
+        ],
     },
     entry_points={
         'console_scripts': [

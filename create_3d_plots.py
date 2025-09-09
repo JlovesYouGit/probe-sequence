@@ -2,19 +2,21 @@
 """Create 3D matplotlib visualizations of spectrum environment."""
 
 import matplotlib
+
 matplotlib.use('Agg')  # Use non-interactive backend
-import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D
-import numpy as np
 import json
+
+import matplotlib.pyplot as plt
+import numpy as np
+
 
 def create_3d_visualization():
     """Create 3D matplotlib visualization."""
     print('Starting 3D visualization creation...')
-    
+
     # Load network data
     try:
-        with open('spectrum_boost_results.json', 'r') as f:
+        with open('spectrum_boost_results.json') as f:
             networks = json.load(f)
         print(f'Loaded {len(networks)} networks')
     except FileNotFoundError:
@@ -28,10 +30,20 @@ def create_3d_visualization():
     ax = fig.add_subplot(111, projection='3d')
 
     # Our position at origin
-    ax.scatter(0, 0, 0, color='gold', s=300, marker='*', label='Our Position', edgecolors='black', linewidth=2)
+    ax.scatter(
+        0,
+        0,
+        0,
+        color='gold',
+        s=300,
+        marker='*',
+        label='Our Position',
+        edgecolors='black',
+        linewidth=2,
+    )
 
     # Plot networks
-    for i, net in enumerate(networks):
+    for _i, net in enumerate(networks):
         # Estimate position based on signal strength
         signal = net['signal_percent']
         if signal >= 95:
@@ -40,19 +52,19 @@ def create_3d_visualization():
             distance = np.random.uniform(5, 15)
         else:
             distance = np.random.uniform(40, 80)
-        
+
         # Random direction
         angle = (net['channel'] * 60) % 360
         x = distance * np.cos(np.radians(angle))
         y = distance * np.sin(np.radians(angle))
         z = np.random.uniform(-2, 10)
-        
+
         # Color by frequency band
         color = 'red' if net['frequency_mhz'] < 2500 else 'blue'
         size = max(50, signal * 2)
-        
+
         ax.scatter(x, y, z, color=color, s=size, alpha=0.7, edgecolors='black')
-        ax.text(x, y, z+3, f"{net['ssid']}\n{signal}%", fontsize=8, ha='center')
+        ax.text(x, y, z + 3, f"{net['ssid']}\n{signal}%", fontsize=8, ha='center')
 
     # Set labels and title
     ax.set_xlabel('Distance East (m)')
@@ -67,9 +79,33 @@ def create_3d_visualization():
 
     # Add legend
     legend_elements = [
-        plt.Line2D([0], [0], marker='*', color='w', markerfacecolor='gold', markersize=15, label='Our Position'),
-        plt.Line2D([0], [0], marker='o', color='w', markerfacecolor='red', markersize=10, label='2.4GHz Networks'),
-        plt.Line2D([0], [0], marker='o', color='w', markerfacecolor='blue', markersize=10, label='5GHz Networks')
+        plt.Line2D(
+            [0],
+            [0],
+            marker='*',
+            color='w',
+            markerfacecolor='gold',
+            markersize=15,
+            label='Our Position',
+        ),
+        plt.Line2D(
+            [0],
+            [0],
+            marker='o',
+            color='w',
+            markerfacecolor='red',
+            markersize=10,
+            label='2.4GHz Networks',
+        ),
+        plt.Line2D(
+            [0],
+            [0],
+            marker='o',
+            color='w',
+            markerfacecolor='blue',
+            markersize=10,
+            label='5GHz Networks',
+        ),
     ]
     ax.legend(handles=legend_elements, loc='upper left')
 
@@ -98,8 +134,13 @@ def create_3d_visualization():
 
     # Add network labels
     for net in networks:
-        ax2.annotate(net['ssid'], (net['frequency_mhz'], net['signal_percent']), 
-                    xytext=(5, 5), textcoords='offset points', fontsize=8)
+        ax2.annotate(
+            net['ssid'],
+            (net['frequency_mhz'], net['signal_percent']),
+            xytext=(5, 5),
+            textcoords='offset points',
+            fontsize=8,
+        )
 
     plt.tight_layout()
     plt.savefig('spectrum_frequency_analysis.png', dpi=300, bbox_inches='tight')
@@ -107,6 +148,7 @@ def create_3d_visualization():
 
     plt.close('all')
     print('📊 Matplotlib visualizations complete!')
+
 
 if __name__ == "__main__":
     create_3d_visualization()

@@ -586,7 +586,6 @@ SSID 3 :
             "spectrum_grabber.cli.scan_wifi_cross_platform",
             self.create_mock_wifi_scanner(netsh_fixture),
         ):
-
             csv_file = tmp_path / "e2e_test.csv"
 
             import sys

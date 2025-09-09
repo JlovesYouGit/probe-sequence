@@ -5,15 +5,17 @@ Uses PyInstaller to create a standalone executable.
 """
 
 import os
-import sys
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+
 
 def install_pyinstaller():
     """Install PyInstaller if not already installed."""
     try:
         import PyInstaller
+
         print("✅ PyInstaller already installed")
         return True
     except ImportError:
@@ -25,6 +27,7 @@ def install_pyinstaller():
         except subprocess.CalledProcessError:
             print("❌ Failed to install PyInstaller")
             return False
+
 
 def create_spec_file():
     """Create PyInstaller spec file."""
@@ -107,35 +110,37 @@ exe = EXE(
     icon=None,
 )
 '''
-    
+
     with open('SpectrumAnalyzer-Pro.spec', 'w') as f:
         f.write(spec_content)
-    
+
     print("✅ Created PyInstaller spec file")
+
 
 def build_executable():
     """Build the executable using PyInstaller."""
     print("🔨 Building executable...")
-    
+
     try:
         # Clean previous builds
         if os.path.exists('build'):
             shutil.rmtree('build')
         if os.path.exists('dist'):
             shutil.rmtree('dist')
-        
+
         # Run PyInstaller
         cmd = [sys.executable, "-m", "PyInstaller", "--clean", "SpectrumAnalyzer-Pro.spec"]
         subprocess.check_call(cmd)
-        
+
         print("✅ Executable built successfully!")
         print(f"📁 Executable location: {Path('dist/SpectrumAnalyzer-Pro.exe').absolute()}")
-        
+
         return True
-        
+
     except subprocess.CalledProcessError as e:
         print(f"❌ Build failed: {e}")
         return False
+
 
 def create_installer_script():
     """Create a simple installer script."""
@@ -166,43 +171,42 @@ echo - Start menu
 echo.
 pause
 '''
-    
+
     with open('dist/install.bat', 'w') as f:
         f.write(installer_content)
-    
+
     print("✅ Created installer script: dist/install.bat")
+
 
 def main():
     """Main build process."""
     print("🚀 SpectrumAnalyzer Pro Build Script")
     print("=" * 40)
-    
+
     # Check Python version
-    if sys.version_info < (3, 9):
-        print("❌ Python 3.9+ required")
-        return 1
-    
+
     # Install PyInstaller
     if not install_pyinstaller():
         return 1
-    
+
     # Create spec file
     create_spec_file()
-    
+
     # Build executable
     if not build_executable():
         return 1
-    
+
     # Create installer
     create_installer_script()
-    
+
     print("\n🎉 Build process completed!")
     print("\nNext steps:")
     print("1. Test the executable: dist/SpectrumAnalyzer-Pro.exe")
     print("2. Run installer (as admin): dist/install.bat")
     print("3. Distribute the dist/ folder to users")
-    
+
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

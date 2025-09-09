@@ -4,25 +4,24 @@ Enhanced Live Spectrum Viewer - Advanced RF Analysis
 Integrates advanced spectrum analysis, historical tracking, and data export capabilities.
 """
 
-import tkinter as tk
-from tkinter import ttk, scrolledtext, filedialog, messagebox
-import threading
-import time
-import json
-import math
-import sys
-import os
 import csv
 import ctypes
-from datetime import datetime, timedelta
+import json
+import os
+import sys
+import threading
+import time
+import tkinter as tk
 from collections import defaultdict, deque
+from datetime import datetime
+from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 # Add parent directory to path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 try:
-    from spectrum_grabber.wifi_scanner import scan_wifi_cross_platform, WiFiScanError
     from enhanced_wifi_scanner import SpectrumAnalyzer, enhanced_wifi_scan
+    from spectrum_grabber.wifi_scanner import WiFiScanError, scan_wifi_cross_platform
 except ImportError:
     scan_wifi_cross_platform = None
     WiFiScanError = Exception
@@ -33,6 +32,7 @@ try:
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
     from matplotlib.figure import Figure
+
     MATPLOTLIB_AVAILABLE = True
 except ImportError:
     MATPLOTLIB_AVAILABLE = False
@@ -44,7 +44,7 @@ class EnhancedLiveViewer:
     def __init__(self):
         # Windows app integration before creating Tk root
         self._set_windows_app_integration()
-        
+
         self.root = tk.Tk()
         self.root.title("🌊 Enhanced RF Spectrum Analyzer")
         self.root.geometry("1600x1000")
@@ -55,7 +55,7 @@ class EnhancedLiveViewer:
         except Exception:
             pass
         self.root.option_add('*tearOff', False)
-        
+
         # App-wide theme state and style
         self.current_theme = 'dark'
         self.setup_style()
@@ -69,22 +69,22 @@ class EnhancedLiveViewer:
         self.scan_thread = None
         # Stable ID and per-BSSID history registry
         self.network_registry = {}  # bssid -> {first_seen, last_seen, detection_count, stable_id}
-        
+
         # Advanced analysis data
         self.spectrum_analyzer = SpectrumAnalyzer() if SpectrumAnalyzer else None
         self.interference_map = {}
         self.channel_optimization = {}
         self.security_assessment = {}
-        
+
         # Historical data
         self.history_window = 24  # hours
         self.export_data = []
-        
+
         # Visualization settings
         self.view_mode = tk.StringVar(value="spectrum")
         self.auto_refresh = tk.BooleanVar(value=True)
         self.refresh_interval = 5.0  # seconds
-        
+
         self.setup_gui()
         self.start_auto_scan()
 
@@ -106,7 +106,6 @@ class EnhancedLiveViewer:
         bg = '#1a1a1a'
         panel = '#2a2a2a'
         fg = '#e6e6e6'
-        accent = '#00FFFF'
         self.root.configure(bg=bg)
         style.configure('.', background=panel, foreground=fg, fieldbackground=panel)
         style.configure('TFrame', background=panel)
@@ -160,8 +159,8 @@ class EnhancedLiveViewer:
         """Display About dialog."""
         messagebox.showinfo(
             "About",
-            "Enhanced RF Spectrum Analyzer\n" \
-            "Real-time WiFi analysis with interference, security, and history views."
+            "Enhanced RF Spectrum Analyzer\n"
+            "Real-time WiFi analysis with interference, security, and history views.",
         )
 
     def open_settings(self):
@@ -175,12 +174,14 @@ class EnhancedLiveViewer:
         var = tk.DoubleVar(value=self.refresh_interval)
         spin = ttk.Spinbox(frm, from_=1, to=60, textvariable=var, width=8)
         spin.pack(anchor='w', pady=(0, 10))
+
         def save():
             try:
                 self.refresh_interval = float(var.get())
                 win.destroy()
             except Exception:
                 win.destroy()
+
         ttk.Button(frm, text="Save", command=save).pack(anchor='e')
 
     def import_scan_data(self):
@@ -192,13 +193,13 @@ class EnhancedLiveViewer:
             return
         try:
             if filename.endswith('.json'):
-                with open(filename, 'r', encoding='utf-8') as f:
+                with open(filename, encoding='utf-8') as f:
                     data = json.load(f)
                 # Support both export format and raw list
                 networks = data.get('networks') if isinstance(data, dict) else data
             else:
                 networks = []
-                with open(filename, 'r', encoding='utf-8', newline='') as f:
+                with open(filename, encoding='utf-8', newline='') as f:
                     reader = csv.DictReader(f)
                     for row in reader:
                         # Normalize numeric fields
@@ -227,7 +228,10 @@ class EnhancedLiveViewer:
                 self.networks.append(network)
                 self.update_network_history(network)
             self.update_display()
-            messagebox.showinfo("Import", f"Imported {len(self.networks)} networks from {os.path.basename(filename)}")
+            messagebox.showinfo(
+                "Import",
+                f"Imported {len(self.networks)} networks from {os.path.basename(filename)}",
+            )
         except Exception as e:
             messagebox.showerror("Import Error", f"Failed to import: {e}")
 
@@ -239,8 +243,12 @@ class EnhancedLiveViewer:
         title.pack(side=tk.LEFT)
         btns = ttk.Frame(bar)
         btns.pack(side=tk.RIGHT)
-        ttk.Button(btns, text="Start/Stop Scan", command=self.toggle_scanning).pack(side=tk.LEFT, padx=4)
-        ttk.Button(btns, text="Enhanced Scan", command=self.start_enhanced_scan).pack(side=tk.LEFT, padx=4)
+        ttk.Button(btns, text="Start/Stop Scan", command=self.toggle_scanning).pack(
+            side=tk.LEFT, padx=4
+        )
+        ttk.Button(btns, text="Enhanced Scan", command=self.start_enhanced_scan).pack(
+            side=tk.LEFT, padx=4
+        )
         ttk.Button(btns, text="Export", command=self.export_scan_data).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="Settings", command=self.open_settings).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="Theme", command=self.toggle_theme).pack(side=tk.LEFT, padx=4)
@@ -249,11 +257,23 @@ class EnhancedLiveViewer:
         """Left navigation sidebar with quick view switching."""
         sidebar = ttk.Frame(parent)
         sidebar.pack(fill=tk.X, padx=5, pady=(5, 8))
-        ttk.Label(sidebar, text="Navigation", font=('Arial', 11, 'bold')).pack(anchor='w', pady=(0, 4))
-        ttk.Button(sidebar, text="Spectrum", command=lambda: self.notebook.select(self.spectrum_frame)).pack(fill=tk.X, pady=2)
-        ttk.Button(sidebar, text="Interference", command=lambda: self.notebook.select(self.interference_frame)).pack(fill=tk.X, pady=2)
-        ttk.Button(sidebar, text="Security", command=lambda: self.notebook.select(self.security_frame)).pack(fill=tk.X, pady=2)
-        ttk.Button(sidebar, text="Historical", command=lambda: self.notebook.select(self.historical_frame)).pack(fill=tk.X, pady=2)
+        ttk.Label(sidebar, text="Navigation", font=('Arial', 11, 'bold')).pack(
+            anchor='w', pady=(0, 4)
+        )
+        ttk.Button(
+            sidebar, text="Spectrum", command=lambda: self.notebook.select(self.spectrum_frame)
+        ).pack(fill=tk.X, pady=2)
+        ttk.Button(
+            sidebar,
+            text="Interference",
+            command=lambda: self.notebook.select(self.interference_frame),
+        ).pack(fill=tk.X, pady=2)
+        ttk.Button(
+            sidebar, text="Security", command=lambda: self.notebook.select(self.security_frame)
+        ).pack(fill=tk.X, pady=2)
+        ttk.Button(
+            sidebar, text="Historical", command=lambda: self.notebook.select(self.historical_frame)
+        ).pack(fill=tk.X, pady=2)
 
     def setup_gui(self):
         """Setup the enhanced GUI with multiple panels."""
@@ -287,12 +307,14 @@ class EnhancedLiveViewer:
         scan_frame = ttk.Frame(control_frame)
         scan_frame.pack(fill=tk.X, pady=5)
 
-        self.scan_button = ttk.Button(scan_frame, text="🔄 Start Scan", 
-                                     command=self.toggle_scanning)
+        self.scan_button = ttk.Button(
+            scan_frame, text="🔄 Start Scan", command=self.toggle_scanning
+        )
         self.scan_button.pack(side=tk.LEFT, padx=5)
 
-        self.enhanced_scan_btn = ttk.Button(scan_frame, text="🚀 Enhanced Scan", 
-                                           command=self.start_enhanced_scan)
+        self.enhanced_scan_btn = ttk.Button(
+            scan_frame, text="🚀 Enhanced Scan", command=self.start_enhanced_scan
+        )
         self.enhanced_scan_btn.pack(side=tk.LEFT, padx=5)
 
         # View mode selector
@@ -300,9 +322,13 @@ class EnhancedLiveViewer:
         view_frame.pack(fill=tk.X, pady=5)
 
         ttk.Label(view_frame, text="View Mode:").pack(side=tk.LEFT)
-        view_combo = ttk.Combobox(view_frame, textvariable=self.view_mode, 
-                                 values=["spectrum", "interference", "security", "historical"],
-                                 state="readonly", width=15)
+        view_combo = ttk.Combobox(
+            view_frame,
+            textvariable=self.view_mode,
+            values=["spectrum", "interference", "security", "historical"],
+            state="readonly",
+            width=15,
+        )
         view_combo.pack(side=tk.LEFT, padx=5)
         view_combo.bind('<<ComboboxSelected>>', self.on_view_mode_change)
 
@@ -310,13 +336,19 @@ class EnhancedLiveViewer:
         refresh_frame = ttk.Frame(control_frame)
         refresh_frame.pack(fill=tk.X, pady=5)
 
-        ttk.Checkbutton(refresh_frame, text="Auto-refresh", 
-                       variable=self.auto_refresh).pack(side=tk.LEFT)
-        
+        ttk.Checkbutton(refresh_frame, text="Auto-refresh", variable=self.auto_refresh).pack(
+            side=tk.LEFT
+        )
+
         ttk.Label(refresh_frame, text="Interval:").pack(side=tk.LEFT, padx=(10, 0))
-        interval_spin = ttk.Spinbox(refresh_frame, from_=1, to=60, 
-                                   textvariable=tk.DoubleVar(value=self.refresh_interval),
-                                   width=5, command=self.update_refresh_interval)
+        interval_spin = ttk.Spinbox(
+            refresh_frame,
+            from_=1,
+            to=60,
+            textvariable=tk.DoubleVar(value=self.refresh_interval),
+            width=5,
+            command=self.update_refresh_interval,
+        )
         interval_spin.pack(side=tk.LEFT, padx=5)
 
     def setup_analysis_panel(self, parent):
@@ -329,10 +361,12 @@ class EnhancedLiveViewer:
         list_frame.pack(fill=tk.BOTH, expand=True)
 
         # Network listbox
-        self.network_listbox = tk.Listbox(list_frame, bg='black', fg='#00FF00',
-                                         font=('Courier', 10), selectbackground='#444444')
-        scrollbar = ttk.Scrollbar(list_frame, orient=tk.VERTICAL, 
-                                 command=self.network_listbox.yview)
+        self.network_listbox = tk.Listbox(
+            list_frame, bg='black', fg='#00FF00', font=('Courier', 10), selectbackground='#444444'
+        )
+        scrollbar = ttk.Scrollbar(
+            list_frame, orient=tk.VERTICAL, command=self.network_listbox.yview
+        )
         self.network_listbox.configure(yscrollcommand=scrollbar.set)
 
         self.network_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
@@ -346,12 +380,15 @@ class EnhancedLiveViewer:
         button_frame = ttk.Frame(analysis_frame)
         button_frame.pack(fill=tk.X, pady=5)
 
-        ttk.Button(button_frame, text="📈 Export Data", 
-                  command=self.export_scan_data).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="🔍 Interference Analysis", 
-                  command=self.show_interference_analysis).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="📊 Channel Optimization", 
-                  command=self.show_channel_optimization).pack(side=tk.LEFT, padx=5)
+        ttk.Button(button_frame, text="📈 Export Data", command=self.export_scan_data).pack(
+            side=tk.LEFT, padx=5
+        )
+        ttk.Button(
+            button_frame, text="🔍 Interference Analysis", command=self.show_interference_analysis
+        ).pack(side=tk.LEFT, padx=5)
+        ttk.Button(
+            button_frame, text="📊 Channel Optimization", command=self.show_channel_optimization
+        ).pack(side=tk.LEFT, padx=5)
 
     def setup_visualization_panel(self, parent):
         """Setup the visualization panel with multiple view options."""
@@ -392,26 +429,24 @@ class EnhancedLiveViewer:
             self.spectrum_canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
         else:
             # Fallback to canvas
-            self.spectrum_canvas = tk.Canvas(self.spectrum_frame, bg='black', 
-                                           width=600, height=400)
+            self.spectrum_canvas = tk.Canvas(self.spectrum_frame, bg='black', width=600, height=400)
             self.spectrum_canvas.pack(fill=tk.BOTH, expand=True)
 
     def setup_interference_view(self):
         """Setup the interference analysis view."""
-        self.interference_canvas = tk.Canvas(self.interference_frame, bg='black', 
-                                           width=600, height=400)
+        self.interference_canvas = tk.Canvas(
+            self.interference_frame, bg='black', width=600, height=400
+        )
         self.interference_canvas.pack(fill=tk.BOTH, expand=True)
 
     def setup_security_view(self):
         """Setup the security assessment view."""
-        self.security_canvas = tk.Canvas(self.security_frame, bg='black', 
-                                       width=600, height=400)
+        self.security_canvas = tk.Canvas(self.security_frame, bg='black', width=600, height=400)
         self.security_canvas.pack(fill=tk.BOTH, expand=True)
 
     def setup_historical_view(self):
         """Setup the historical data view."""
-        self.historical_canvas = tk.Canvas(self.historical_frame, bg='black', 
-                                         width=600, height=400)
+        self.historical_canvas = tk.Canvas(self.historical_frame, bg='black', width=600, height=400)
         self.historical_canvas.pack(fill=tk.BOTH, expand=True)
 
     def setup_status_bar(self):
@@ -419,8 +454,7 @@ class EnhancedLiveViewer:
         status_frame = ttk.Frame(self.root)
         status_frame.pack(fill=tk.X, side=tk.BOTTOM)
 
-        self.status_label = ttk.Label(status_frame, text="Ready", 
-                                     relief=tk.SUNKEN, anchor=tk.W)
+        self.status_label = ttk.Label(status_frame, text="Ready", relief=tk.SUNKEN, anchor=tk.W)
         self.status_label.pack(fill=tk.X)
 
         # Scan count and time
@@ -445,7 +479,7 @@ class EnhancedLiveViewer:
         while self.is_scanning:
             try:
                 self.update_status("🟡 Scanning...")
-                
+
                 # Use enhanced scanner if available
                 if enhanced_wifi_scan and self.spectrum_analyzer:
                     networks = enhanced_wifi_scan(extended_range=True, multiple_scans=2)
@@ -461,8 +495,9 @@ class EnhancedLiveViewer:
                 self.update_status(f"🟢 Active - Found {len(self.networks)} networks")
 
                 # Update time
-                self.root.after(0, lambda: self.time_label.config(
-                    text=datetime.now().strftime("%H:%M:%S")))
+                self.root.after(
+                    0, lambda: self.time_label.config(text=datetime.now().strftime("%H:%M:%S"))
+                )
 
                 time.sleep(self.refresh_interval)
 
@@ -474,7 +509,7 @@ class EnhancedLiveViewer:
         """Process networks from enhanced scanner."""
         self.networks = []
         current_time = datetime.now()
-        
+
         for net in networks:
             network_data = {
                 'ssid': net.ssid,
@@ -489,9 +524,9 @@ class EnhancedLiveViewer:
                 'noise_floor': getattr(net, 'noise_floor', None),
                 'snr': getattr(net, 'snr', None),
                 'vendor': getattr(net, 'vendor', None),
-                'timestamp': current_time
+                'timestamp': current_time,
             }
-            
+
             self.networks.append(network_data)
             self.update_network_history(network_data)
         # Attach stable IDs and maintain per-BSSID history
@@ -501,7 +536,7 @@ class EnhancedLiveViewer:
         """Process networks from basic scanner."""
         self.networks = []
         current_time = datetime.now()
-        
+
         for net in networks:
             network_data = {
                 'ssid': net.ssid,
@@ -512,9 +547,9 @@ class EnhancedLiveViewer:
                 'band': net.band,
                 'auth': net.auth,
                 'cipher': net.cipher,
-                'timestamp': current_time
+                'timestamp': current_time,
             }
-            
+
             self.networks.append(network_data)
             self.update_network_history(network_data)
         # Attach stable IDs and maintain per-BSSID history
@@ -525,7 +560,7 @@ class EnhancedLiveViewer:
         bssid = network['bssid']
         if bssid not in self.network_history:
             self.network_history[bssid] = deque(maxlen=100)  # Keep last 100 scans
-        
+
         self.network_history[bssid].append(network.copy())
 
     def get_stable_id(self, network: dict) -> str:
@@ -571,15 +606,17 @@ class EnhancedLiveViewer:
         """Thread-safe display update."""
         # Update network list
         self.network_listbox.delete(0, tk.END)
-        
+
         # Sort by signal strength
         sorted_networks = sorted(self.networks, key=lambda x: x['signal_percent'], reverse=True)
-        
-        for i, net in enumerate(sorted_networks):
+
+        for _i, net in enumerate(sorted_networks):
             # Create enhanced display text
             band_icon = "🔴" if net['band'] == '2.4GHz' else "🔵" if net['band'] == '5GHz' else "🟣"
-            signal_bars = "█" * (net['signal_percent'] // 20) + "░" * (5 - net['signal_percent'] // 20)
-            
+            signal_bars = "█" * (net['signal_percent'] // 20) + "░" * (
+                5 - net['signal_percent'] // 20
+            )
+
             # Enhanced format with stable ID
             custom_id = net.get('custom_id') or self.get_stable_id(net)
             display_text = f"[{custom_id}] {band_icon} {net['ssid'][:20]:20} {signal_bars} {net['signal_percent']:3d}% Ch{net['channel']:2d} {net['band']}"
@@ -587,7 +624,7 @@ class EnhancedLiveViewer:
 
         # Update scan count
         self.scan_count_label.config(text=f"Scans: {self.scan_count}")
-        
+
         # Update visualizations
         self.update_visualizations()
 
@@ -607,26 +644,26 @@ class EnhancedLiveViewer:
         if MATPLOTLIB_AVAILABLE and hasattr(self, 'spectrum_ax'):
             self.spectrum_ax.clear()
             self.spectrum_ax.set_facecolor('black')
-            
+
             if self.networks:
                 # Create spectrum plot
                 channels = [net['channel'] for net in self.networks]
                 signals = [net['signal_percent'] for net in self.networks]
                 colors = ['red' if net['band'] == '2.4GHz' else 'blue' for net in self.networks]
-                
+
                 self.spectrum_ax.scatter(channels, signals, c=colors, s=100, alpha=0.7)
                 self.spectrum_ax.set_xlabel('Channel', color='white')
                 self.spectrum_ax.set_ylabel('Signal Strength (%)', color='white')
                 self.spectrum_ax.set_title('WiFi Spectrum Analysis', color='white')
                 self.spectrum_ax.grid(True, alpha=0.3)
                 self.spectrum_ax.tick_params(colors='white')
-                
+
                 # Set axis colors
                 self.spectrum_ax.spines['bottom'].set_color('white')
                 self.spectrum_ax.spines['top'].set_color('white')
                 self.spectrum_ax.spines['left'].set_color('white')
                 self.spectrum_ax.spines['right'].set_color('white')
-            
+
             self.spectrum_canvas.draw()
         else:
             # Fallback canvas update
@@ -638,50 +675,58 @@ class EnhancedLiveViewer:
                     x = i * bar_width + 50
                     height = (net['signal_percent'] / 100) * 300
                     color = '#FF4444' if net['band'] == '2.4GHz' else '#4444FF'
-                    
-                    self.spectrum_canvas.create_rectangle(x, 350-height, x+bar_width-10, 350, 
-                                                       fill=color, outline='white')
-                    self.spectrum_canvas.create_text(x+bar_width//2, 370, 
-                                                   text=f"Ch{net['channel']}", fill='white')
+
+                    self.spectrum_canvas.create_rectangle(
+                        x, 350 - height, x + bar_width - 10, 350, fill=color, outline='white'
+                    )
+                    self.spectrum_canvas.create_text(
+                        x + bar_width // 2, 370, text=f"Ch{net['channel']}", fill='white'
+                    )
 
     def update_interference_view(self):
         """Update the interference analysis view."""
         self.interference_canvas.delete("all")
-        
+
         if not self.networks:
             return
-            
+
         # Analyze channel interference
         channel_usage = defaultdict(list)
         for net in self.networks:
             channel_usage[net['channel']].append(net)
-        
+
         # Draw interference map
         y_offset = 50
-        for channel, networks in sorted(channel_usage.items()):
+        for _channel, networks in sorted(channel_usage.items()):
             x = 50
             for net in networks:
                 color = '#FF4444' if net['band'] == '2.4GHz' else '#4444FF'
                 size = max(20, net['signal_percent'] // 5)
-                
-                self.interference_canvas.create_oval(x, y_offset, x+size, y_offset+size, 
-                                                   fill=color, outline='white')
-                self.interference_canvas.create_text(x+size//2, y_offset+size+15, 
-                                                   text=net['ssid'][:10], fill='white', font=('Arial', 8))
+
+                self.interference_canvas.create_oval(
+                    x, y_offset, x + size, y_offset + size, fill=color, outline='white'
+                )
+                self.interference_canvas.create_text(
+                    x + size // 2,
+                    y_offset + size + 15,
+                    text=net['ssid'][:10],
+                    fill='white',
+                    font=('Arial', 8),
+                )
                 x += size + 10
-            
+
             y_offset += 80
 
     def update_security_view(self):
         """Update the security assessment view."""
         self.security_canvas.delete("all")
-        
+
         if not self.networks:
             return
-            
+
         # Security analysis
         security_levels = {'Excellent': 0, 'Good': 0, 'Fair': 0, 'Poor': 0, 'Critical': 0}
-        
+
         for net in self.networks:
             level = self.assess_security_level(net)
             if 'Excellent' in level:
@@ -694,56 +739,73 @@ class EnhancedLiveViewer:
                 security_levels['Poor'] += 1
             else:
                 security_levels['Critical'] += 1
-        
+
         # Draw security pie chart
         total = len(self.networks)
         if total > 0:
             colors = ['#00FF00', '#FFFF00', '#FFAA00', '#FF6600', '#FF0000']
             y_offset = 100
-            
+
             for i, (level, count) in enumerate(security_levels.items()):
                 if count > 0:
                     percentage = (count / total) * 100
-                    self.security_canvas.create_rectangle(50, y_offset, 50+percentage*3, y_offset+30, 
-                                                       fill=colors[i], outline='white')
-                    self.security_canvas.create_text(60, y_offset+15, 
-                                                   text=f"{level}: {count} ({percentage:.1f}%)", 
-                                                   anchor='w', fill='black', font=('Arial', 10, 'bold'))
+                    self.security_canvas.create_rectangle(
+                        50,
+                        y_offset,
+                        50 + percentage * 3,
+                        y_offset + 30,
+                        fill=colors[i],
+                        outline='white',
+                    )
+                    self.security_canvas.create_text(
+                        60,
+                        y_offset + 15,
+                        text=f"{level}: {count} ({percentage:.1f}%)",
+                        anchor='w',
+                        fill='black',
+                        font=('Arial', 10, 'bold'),
+                    )
                     y_offset += 40
 
     def update_historical_view(self):
         """Update the historical data view."""
         self.historical_canvas.delete("all")
-        
+
         if not self.network_history:
             return
-            
+
         # Show network stability over time
         y_offset = 50
-        for bssid, history in list(self.network_history.items())[:10]:  # Show first 10
+        for _bssid, history in list(self.network_history.items())[:10]:  # Show first 10
             if len(history) > 1:
                 # Plot signal strength over time
                 signals = [h['signal_percent'] for h in history]
                 x_points = [50 + i * 20 for i in range(len(signals))]
                 y_points = [350 - (s / 100) * 250 for s in signals]
-                
+
                 # Draw line
                 for i in range(len(x_points) - 1):
-                    self.historical_canvas.create_line(x_points[i], y_points[i], 
-                                                     x_points[i+1], y_points[i+1], 
-                                                     fill='#00FF00', width=2)
-                
+                    self.historical_canvas.create_line(
+                        x_points[i],
+                        y_points[i],
+                        x_points[i + 1],
+                        y_points[i + 1],
+                        fill='#00FF00',
+                        width=2,
+                    )
+
                 # Label
                 ssid = history[-1]['ssid'][:15]
-                self.historical_canvas.create_text(x_points[0], y_offset, 
-                                                 text=ssid, fill='white', font=('Arial', 8))
+                self.historical_canvas.create_text(
+                    x_points[0], y_offset, text=ssid, fill='white', font=('Arial', 8)
+                )
                 y_offset += 30
 
     def assess_security_level(self, network):
         """Assess security level of a network."""
         auth = network.get('auth', 'Unknown').upper()
         cipher = network.get('cipher', 'Unknown').upper()
-        
+
         if 'WPA3' in auth:
             return "🟢 Excellent (WPA3)"
         elif 'WPA2' in auth and 'AES' in cipher:
@@ -787,19 +849,20 @@ class EnhancedLiveViewer:
                 self.root.after(0, lambda: self.process_enhanced_networks(networks))
                 self.root.after(0, lambda: self.update_status("🚀 Enhanced scan completed"))
         except Exception as e:
-            self.root.after(0, lambda: self.update_status(f"🔴 Enhanced scan error: {str(e)}"))
+            error_msg = str(e)
+            self.root.after(0, lambda: self.update_status(f"🔴 Enhanced scan error: {error_msg}"))
 
     def export_scan_data(self):
         """Export scan data to CSV/JSON."""
         if not self.networks:
             messagebox.showinfo("Export", "No data to export")
             return
-            
+
         filename = filedialog.asksaveasfilename(
             defaultextension=".csv",
-            filetypes=[("CSV files", "*.csv"), ("JSON files", "*.json"), ("All files", "*.*")]
+            filetypes=[("CSV files", "*.csv"), ("JSON files", "*.json"), ("All files", "*.*")],
         )
-        
+
         if filename:
             try:
                 if filename.endswith('.csv'):
@@ -808,7 +871,7 @@ class EnhancedLiveViewer:
                     self._export_to_json(filename)
                 else:
                     self._export_to_csv(filename + '.csv')
-                    
+
                 messagebox.showinfo("Export", f"Data exported to {filename}")
             except Exception as e:
                 messagebox.showerror("Export Error", f"Failed to export: {str(e)}")
@@ -828,9 +891,11 @@ class EnhancedLiveViewer:
             'export_timestamp': datetime.now().isoformat(),
             'scan_count': self.scan_count,
             'networks': self.networks,
-            'history_summary': {bssid: len(history) for bssid, history in self.network_history.items()}
+            'history_summary': {
+                bssid: len(history) for bssid, history in self.network_history.items()
+            },
         }
-        
+
         with open(filename, 'w', encoding='utf-8') as jsonfile:
             json.dump(export_data, jsonfile, indent=2, default=str)
 
@@ -839,28 +904,28 @@ class EnhancedLiveViewer:
         if not self.networks:
             messagebox.showinfo("Analysis", "No networks to analyze")
             return
-            
+
         # Create interference analysis window
         analysis_window = tk.Toplevel(self.root)
         analysis_window.title("Interference Analysis")
         analysis_window.geometry("800x600")
-        
+
         # Analyze channel usage
         channel_usage = defaultdict(list)
         for net in self.networks:
             channel_usage[net['channel']].append(net)
-        
+
         # Create analysis text
         analysis_text = scrolledtext.ScrolledText(analysis_window, height=30)
         analysis_text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        
+
         analysis_text.insert(tk.END, "📊 INTERFERENCE ANALYSIS REPORT\n")
         analysis_text.insert(tk.END, "=" * 50 + "\n\n")
-        
+
         for channel, networks in sorted(channel_usage.items()):
             analysis_text.insert(tk.END, f"Channel {channel}:\n")
             analysis_text.insert(tk.END, f"  Networks: {len(networks)}\n")
-            
+
             if len(networks) > 1:
                 analysis_text.insert(tk.END, "  ⚠️ INTERFERENCE DETECTED!\n")
                 analysis_text.insert(tk.END, "  Recommendations:\n")
@@ -869,7 +934,7 @@ class EnhancedLiveViewer:
                 analysis_text.insert(tk.END, "    • Adjust transmit power\n")
             else:
                 analysis_text.insert(tk.END, "  ✅ No interference detected\n")
-            
+
             analysis_text.insert(tk.END, "\n")
 
     def show_channel_optimization(self):
@@ -877,38 +942,42 @@ class EnhancedLiveViewer:
         if not self.networks:
             messagebox.showinfo("Optimization", "No networks to optimize")
             return
-            
+
         # Create optimization window
         opt_window = tk.Toplevel(self.root)
         opt_window.title("Channel Optimization")
         opt_window.geometry("700x500")
-        
+
         opt_text = scrolledtext.ScrolledText(opt_window, height=25)
         opt_text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        
+
         opt_text.insert(tk.END, "🎯 CHANNEL OPTIMIZATION RECOMMENDATIONS\n")
         opt_text.insert(tk.END, "=" * 50 + "\n\n")
-        
+
         # Analyze current usage
         channel_usage = defaultdict(list)
         for net in self.networks:
             channel_usage[net['channel']].append(net)
-        
+
         # Find optimal channels
         optimal_24 = [1, 6, 11]  # Non-overlapping 2.4GHz channels
         optimal_5 = [36, 44, 52, 60, 100, 108, 116, 124, 132, 140, 148, 156, 164]
-        
+
         opt_text.insert(tk.END, "📡 2.4GHz Band Analysis:\n")
         for channel in optimal_24:
             if channel in channel_usage:
-                opt_text.insert(tk.END, f"  Channel {channel}: {len(channel_usage[channel])} networks\n")
+                opt_text.insert(
+                    tk.END, f"  Channel {channel}: {len(channel_usage[channel])} networks\n"
+                )
             else:
                 opt_text.insert(tk.END, f"  Channel {channel}: ✅ Available (Recommended)\n")
-        
+
         opt_text.insert(tk.END, "\n📡 5GHz Band Analysis:\n")
         for channel in optimal_5[:8]:  # Show first 8 channels
             if channel in channel_usage:
-                opt_text.insert(tk.END, f"  Channel {channel}: {len(channel_usage[channel])} networks\n")
+                opt_text.insert(
+                    tk.END, f"  Channel {channel}: {len(channel_usage[channel])} networks\n"
+                )
             else:
                 opt_text.insert(tk.END, f"  Channel {channel}: ✅ Available (Recommended)\n")
 
@@ -942,14 +1011,14 @@ class EnhancedLiveViewer:
         detail_window = tk.Toplevel(self.root)
         detail_window.title(f"Network Details: {network['ssid']}")
         detail_window.geometry("600x400")
-        
+
         detail_text = scrolledtext.ScrolledText(detail_window, height=20)
         detail_text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        
+
         # Format detailed information
         details = f"""
 🔍 NETWORK DETAILS
-{'='*50}
+{'=' * 50}
 
 📡 BASIC INFORMATION
 SSID: {network['ssid']}
@@ -979,7 +1048,7 @@ Expected Throughput: {self.estimate_throughput(network)}
 💡 RECOMMENDATIONS
 {self.generate_recommendations(network)}
         """
-        
+
         detail_text.insert(tk.END, details)
 
     def estimate_distance(self, signal_percent):
@@ -995,7 +1064,11 @@ Expected Throughput: {self.estimate_throughput(network)}
 
     def analyze_channel_congestion(self, network):
         """Analyze channel congestion."""
-        same_channel = [n for n in self.networks if n['channel'] == network['channel'] and n['bssid'] != network['bssid']]
+        same_channel = [
+            n
+            for n in self.networks
+            if n['channel'] == network['channel'] and n['bssid'] != network['bssid']
+        ]
         if len(same_channel) == 0:
             return "🟢 Clear"
         elif len(same_channel) <= 2:
@@ -1005,7 +1078,11 @@ Expected Throughput: {self.estimate_throughput(network)}
 
     def count_cochannel_networks(self, network):
         """Count networks on same channel."""
-        same_channel = [n for n in self.networks if n['channel'] == network['channel'] and n['bssid'] != network['bssid']]
+        same_channel = [
+            n
+            for n in self.networks
+            if n['channel'] == network['channel'] and n['bssid'] != network['bssid']
+        ]
         return len(same_channel)
 
     def assess_line_of_sight(self, network):
@@ -1022,10 +1099,10 @@ Expected Throughput: {self.estimate_throughput(network)}
         """Estimate expected throughput."""
         signal = network['signal_percent']
         band = network['band']
-        
+
         base_throughput = 300 if band == '5GHz' else 150
         throughput = base_throughput * (signal / 100)
-        
+
         if throughput > 200:
             return f"🟢 {throughput:.0f} Mbps (Excellent)"
         elif throughput > 100:
@@ -1037,21 +1114,21 @@ Expected Throughput: {self.estimate_throughput(network)}
         """Generate recommendations for network optimization."""
         recommendations = []
         signal = network['signal_percent']
-        
+
         if signal < 60:
             recommendations.append("• Move closer to access point")
             recommendations.append("• Check for physical obstacles")
-        
+
         if self.count_cochannel_networks(network) > 0:
             recommendations.append("• Switch to less congested channel")
             recommendations.append("• Consider 5GHz if available")
-        
+
         if network.get('auth', '').upper() in ['WEP', 'OPEN']:
             recommendations.append("• ⚠️ SECURITY RISK: Upgrade encryption")
-        
+
         if not recommendations:
             recommendations.append("• Network configuration appears optimal")
-        
+
         return '\n'.join(recommendations)
 
     def on_view_mode_change(self, event):
@@ -1072,7 +1149,7 @@ Expected Throughput: {self.estimate_throughput(network)}
     def simulate_networks(self):
         """Simulate network data for demo purposes."""
         import random
-        
+
         base_networks = [
             {'ssid': 'Home_WiFi_5G', 'channel': 36, 'band': '5GHz'},
             {'ssid': 'Neighbor_2G', 'channel': 1, 'band': '2.4GHz'},
@@ -1080,22 +1157,24 @@ Expected Throughput: {self.estimate_throughput(network)}
             {'ssid': 'Mobile_Hotspot', 'channel': 11, 'band': '2.4GHz'},
             {'ssid': 'Guest_Network', 'channel': 6, 'band': '2.4GHz'},
         ]
-        
+
         self.networks = []
         current_time = datetime.now()
-        
+
         for net in base_networks:
             if random.random() > 0.3:
                 network = {
                     'ssid': net['ssid'],
-                    'bssid': f"aa:bb:cc:dd:ee:{random.randint(10,99)}",
+                    'bssid': f"aa:bb:cc:dd:ee:{random.randint(10, 99)}",
                     'signal_percent': random.randint(30, 100),
                     'channel': net['channel'],
-                    'frequency_mhz': 2412 + (net['channel']-1)*5 if net['band'] == '2.4GHz' else 5000 + net['channel']*5,
+                    'frequency_mhz': 2412 + (net['channel'] - 1) * 5
+                    if net['band'] == '2.4GHz'
+                    else 5000 + net['channel'] * 5,
                     'band': net['band'],
                     'auth': 'WPA2',
                     'cipher': 'AES',
-                    'timestamp': current_time
+                    'timestamp': current_time,
                 }
                 self.networks.append(network)
                 self.update_network_history(network)
@@ -1123,13 +1202,14 @@ Expected Throughput: {self.estimate_throughput(network)}
 def main():
     """Main function."""
     print("🌊 Starting Enhanced Live Spectrum Viewer...")
-    
+
     try:
         app = EnhancedLiveViewer()
         app.run()
     except Exception as e:
         print(f"❌ Error: {e}")
         import traceback
+
         traceback.print_exc()
 
 

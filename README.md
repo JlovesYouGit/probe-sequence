@@ -1,128 +1,135 @@
-# SpectrumAnalyzer Pro
+# NETesSpectrumBench
 
-A professional cross-platform WiFi spectrum analysis and network testing suite featuring:
+**Professional WiFi Spectrum Analysis and Network Testing Suite**
 
-1. **WiFi Spectrum Scanning** - Advanced WiFi access point detection with signal analysis
-2. **Tower Location Mapping** - Radio/communication tower locations from OpenStreetMap
-3. **3D Spectrum Visualization** - Interactive 3D plots of spectrum data
-4. **Network Analysis** - Comprehensive network monitoring and interference detection
-5. **GUI Interface** - User-friendly graphical interface for all features
+A comprehensive, cross-platform tool for WiFi spectrum analysis, network testing, and cellular tower mapping with advanced visualization capabilities.
 
-**Cross-platform support:** Windows (primary), Linux, and macOS.
+## 🚀 Quick Start
 
-## Setup
-
-1. Install Python 3.9+.
-2. In PowerShell:
+### Simple Installation & Usage
 
 ```bash
-# Windows (PowerShell)
-python -m venv .venv
-.venv\Scripts\Activate.ps1
+# Clone the repository
+git clone https://github.com/JlovesYouGit/NETesSpectrumBench.git
+cd NETesSpectrumBench
+
+# Install dependencies
 pip install -r requirements.txt
 
-# Linux/macOS
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-## Quick Start
-
-### Easy GUI Launch
-```bash
-python main.py
-# or
+# Launch the application
 python main.py gui
 ```
 
-### Command Line Usage
-
-**WiFi Spectrum Scanning:**
-```bash
-python main.py wifi-scan
-```
-
-**Tower Location Scanning:**
-```bash
-# By place name
-python main.py tower-scan --place "San Francisco, CA" --output towers.csv
-
-# By coordinates (south,west,north,east)
-python main.py tower-scan --bbox "37.60,-122.55,37.90,-122.30" --output towers.csv
-```
-
-**3D Spectrum Visualization:**
-```bash
-python main.py spectrum-3d
-```
-
-**Get Help:**
-```bash
-python main.py help
-```
-
-### Advanced Usage
-
-For programmatic access, you can still use the individual modules:
-
-```python
-from spectrum_grabber.wifi_scanner import scan_wifi_cross_platform, WiFiScanError
-
-try:
-    access_points = scan_wifi_cross_platform()
-    for ap in access_points:
-        print(f"{ap.ssid} ({ap.bssid}): {ap.signal_percent}% on channel {ap.channel}")
-except WiFiScanError as e:
-    print(f"WiFi scan failed: {e}")
-```
-
-**Platform Support:**
-- **Windows** (primary): Uses `netsh wlan` commands
-- **Linux** (fallback): Uses `nmcli -t -f SSID,BSSID,SIGNAL,CHAN,SECURITY device wifi list`
-- **macOS** (fallback): Uses `/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport -s`
-- Unsupported platforms receive clear error messages
-
-## Building Standalone Executable
-
-To create a standalone .exe file that doesn't require Python installation:
+### Available Commands
 
 ```bash
-# Install build dependencies
-pip install pyinstaller
-
-# Build executable
-python build_exe.py
+python main.py gui                    # Launch GUI interface
+python main.py wifi-scan             # Scan WiFi networks
+python main.py tower-scan --place "City" --output towers.csv
+python main.py spectrum-3d           # 3D spectrum visualization
+python main.py help                  # Show help
 ```
 
-The executable will be created in the `dist/` folder. You can then:
-1. Test it: `dist/SpectrumAnalyzer-Pro.exe`
-2. Install it system-wide: Run `dist/install.bat` as administrator
-3. Distribute the entire `dist/` folder to users
+## 📦 Installation Options
 
-## Installation Options
-
-**Option 1: Run from source (developers)**
+### 1. Run from Source (Developers)
 ```bash
-git clone https://github.com/JlovesYouGit/SpectrumAnalyzer-Pro.git
-cd SpectrumAnalyzer-Pro
+git clone https://github.com/JlovesYouGit/NETesSpectrumBench.git
+cd NETesSpectrumBench
 pip install -r requirements.txt
 python main.py
 ```
 
-**Option 2: Install as package**
+### 2. Install as Package
 ```bash
 pip install -e .
-spectrum-analyzer-pro
+netesspectrumbench
 ```
 
-**Option 3: Use standalone executable**
-- Download the latest release
-- Run `SpectrumAnalyzer-Pro.exe`
-- No Python installation required!
+### 3. Standalone Executable (No Python Required)
+```bash
+python build_exe.py
+dist/NETesSpectrumBench.exe
+```
 
-## Notes
+## ✨ Features
 
-- Data completeness depends on OSM coverage and tagging quality in your area.
-- Overpass and Nominatim have usage policies and rate limits. Use responsibly and cache results for repeated queries.
-- For cellular-specific datasets, consider public sources like OpenCelliD (API key required) or country-specific regulators (e.g., FCC datasets in the U.S.).
+- **WiFi Network Analysis**: Comprehensive scanning and analysis of wireless networks
+- **Cellular Tower Mapping**: Query and visualize cellular tower locations using OpenStreetMap data
+- **3D Spectrum Visualization**: Advanced 3D plotting of spectrum data
+- **Cross-Platform Support**: Windows, Linux, and macOS compatibility
+- **Professional GUI**: Intuitive graphical interface for all features
+- **Command-Line Interface**: Powerful CLI for automation and scripting
+- **Export Capabilities**: Save data in CSV, JSON, and HTML formats
+
+## 🛠️ System Requirements
+
+- **Python**: 3.9 or higher
+- **Operating System**: Windows 10+, Linux (Ubuntu 18.04+), macOS 10.14+
+- **Memory**: 4GB RAM minimum, 8GB recommended
+- **Network**: Internet connection for cellular tower data queries
+
+## 📚 Documentation
+
+- [User Guide](USER_GUIDE.md) - Comprehensive usage instructions
+- [CLI Usage](CLI_USAGE.md) - Command-line interface documentation
+- [Features & Capabilities](spectrum_analysis/FEATURES_CAPABILITIES.md) - Detailed feature overview
+- [System Architecture](spectrum_analysis/SYSTEM_ARCHITECTURE.md) - Technical architecture details
+
+## 🔧 Development
+
+### Setting up Development Environment
+
+```bash
+# Clone and setup
+git clone https://github.com/JlovesYouGit/NETesSpectrumBench.git
+cd NETesSpectrumBench
+
+# Install development dependencies
+pip install -r requirements-dev.txt
+
+# Run tests
+pytest
+
+# Run linting
+ruff check .
+ruff format .
+```
+
+### Building Executables
+
+```bash
+# Build standalone executable
+python build_exe.py
+
+# The executable will be created in the dist/ directory
+```
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- OpenStreetMap contributors for cellular tower data
+- The Python community for excellent libraries
+- Contributors and testers who help improve this tool
+
+## 📞 Support
+
+- **Issues**: [GitHub Issues](https://github.com/JlovesYouGit/NETesSpectrumBench/issues)
+- **Documentation**: Check the `docs/` directory for detailed guides
+- **Community**: Join discussions in GitHub Discussions
+
+---
+
+**NETesSpectrumBench** - Professional WiFi spectrum analysis made simple and powerful! 🚀
+

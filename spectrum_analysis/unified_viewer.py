@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Unified Spectrum Viewer (Desktop, not Web)
 - Single Tkinter application with tabs for Spectrum, Interference, Security, and LIDAR-like map
@@ -6,15 +6,15 @@ Unified Spectrum Viewer (Desktop, not Web)
 - Keyboard shortcuts and export capability
 """
 
-import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+import json
+import os
+import sys
 import threading
 import time
-import json
-import sys
-import os
+import tkinter as tk
 from collections import defaultdict, deque
 from datetime import datetime
+from tkinter import filedialog, messagebox, ttk
 
 # Optional imports (graceful fallback to simulation)
 try:
@@ -76,9 +76,15 @@ class UnifiedSpectrumViewer:
         except tk.TclError:
             pass
         if self.current_theme == 'dark':
-            bg = '#1a1a1a'; panel = '#2a2a2a'; fg = '#e6e6e6'; accent = '#00FFFF'
+            bg = '#1a1a1a'
+            panel = '#2a2a2a'
+            fg = '#e6e6e6'
+            accent = '#00FFFF'
         else:
-            bg = '#f5f5f5'; panel = '#ffffff'; fg = '#222222'; accent = '#005f87'
+            bg = '#f5f5f5'
+            panel = '#ffffff'
+            fg = '#222222'
+            accent = '#005f87'
         self.root.configure(bg=bg)
         style.configure('.', background=panel, foreground=fg, fieldbackground=panel)
         style.configure('TFrame', background=panel)
@@ -87,8 +93,13 @@ class UnifiedSpectrumViewer:
         style.configure('TNotebook', background=bg)
         style.configure('TNotebook.Tab', background=panel, foreground=fg)
         self.palette = {
-            'bg': bg, 'panel': panel, 'fg': fg, 'accent': accent,
-            'band_24': '#FF4444', 'band_5': '#4444FF', 'band_6': '#FF44FF'
+            'bg': bg,
+            'panel': panel,
+            'fg': fg,
+            'accent': accent,
+            'band_24': '#FF4444',
+            'band_5': '#4444FF',
+            'band_6': '#FF44FF',
         }
 
     def _build_menubar(self):
@@ -105,8 +116,12 @@ class UnifiedSpectrumViewer:
         menubar.add_cascade(label="View", menu=view_menu)
 
         help_menu = tk.Menu(menubar, tearoff=0)
-        help_menu.add_command(label="About", command=lambda: messagebox.showinfo(
-            "About", "Unified Spectrum Viewer\nNative desktop app (Tkinter)") )
+        help_menu.add_command(
+            label="About",
+            command=lambda: messagebox.showinfo(
+                "About", "Unified Spectrum Viewer\nNative desktop app (Tkinter)"
+            ),
+        )
         menubar.add_cascade(label="Help", menu=help_menu)
 
     def _build_toolbar(self):
@@ -116,8 +131,14 @@ class UnifiedSpectrumViewer:
         ttk.Button(bar, text=" Export", command=self.export_data).pack(side=tk.LEFT, padx=4)
         ttk.Label(bar, text="Interval (s):").pack(side=tk.LEFT, padx=(12, 4))
         self.interval_var = tk.DoubleVar(value=self.refresh_interval)
-        ttk.Spinbox(bar, from_=1, to=60, width=6, textvariable=self.interval_var,
-                    command=self._update_interval).pack(side=tk.LEFT)
+        ttk.Spinbox(
+            bar,
+            from_=1,
+            to=60,
+            width=6,
+            textvariable=self.interval_var,
+            command=self._update_interval,
+        ).pack(side=tk.LEFT)
 
         # Intent selector
         ttk.Label(bar, text="  Intent:").pack(side=tk.LEFT, padx=(16, 4))
@@ -130,8 +151,8 @@ class UnifiedSpectrumViewer:
                 'General Monitoring',
                 'Interference Mitigation',
                 'Security Audit',
-                'Site Survey / Mapping'
-            )
+                'Site Survey / Mapping',
+            ),
         )
         self.intent_combo.pack(side=tk.LEFT)
         self.intent_combo.bind('<<ComboboxSelected>>', self._on_intent_changed)
@@ -141,12 +162,15 @@ class UnifiedSpectrumViewer:
         panel = ttk.Frame(parent)
         panel.pack(fill=tk.BOTH, expand=True)
 
-        ttk.Label(panel, text=" Detected Networks", font=('Segoe UI', 12, 'bold')).pack(anchor='w', padx=6, pady=(4, 2))
+        ttk.Label(panel, text=" Detected Networks", font=('Segoe UI', 12, 'bold')).pack(
+            anchor='w', padx=6, pady=(4, 2)
+        )
         list_frame = ttk.Frame(panel)
         list_frame.pack(fill=tk.BOTH, expand=True, padx=6, pady=6)
 
-        self.network_listbox = tk.Listbox(list_frame, bg='black', fg='#00FF00', font=('Consolas', 10),
-                                          selectbackground='#444444')
+        self.network_listbox = tk.Listbox(
+            list_frame, bg='black', fg='#00FF00', font=('Consolas', 10), selectbackground='#444444'
+        )
         yscroll = ttk.Scrollbar(list_frame, orient=tk.VERTICAL, command=self.network_listbox.yview)
         self.network_listbox.configure(yscrollcommand=yscroll.set)
         self.network_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
@@ -154,8 +178,14 @@ class UnifiedSpectrumViewer:
         self.network_listbox.bind('<<ListboxSelect>>', self._on_select_network)
 
         # Details
-        self.detail_text = tk.Text(panel, height=10, bg='black', fg='#FFFF00', font=('Consolas', 10),
-                                   insertbackground='#FFFF00')
+        self.detail_text = tk.Text(
+            panel,
+            height=10,
+            bg='black',
+            fg='#FFFF00',
+            font=('Consolas', 10),
+            insertbackground='#FFFF00',
+        )
         self.detail_text.pack(fill=tk.X, padx=6, pady=(0, 6))
 
     def _build_right_panel(self, parent):
@@ -287,8 +317,12 @@ class UnifiedSpectrumViewer:
                 self._process_networks(networks)
                 self.scan_count += 1
                 self.root.after(0, self._update_display)
-                self.root.after(0, lambda: self.scan_count_label.config(text=f"Scans: {self.scan_count}"))
-                self.root.after(0, lambda: self.time_label.config(text=datetime.now().strftime('%H:%M:%S')))
+                self.root.after(
+                    0, lambda: self.scan_count_label.config(text=f"Scans: {self.scan_count}")
+                )
+                self.root.after(
+                    0, lambda: self.time_label.config(text=datetime.now().strftime('%H:%M:%S'))
+                )
                 time.sleep(self.refresh_interval)
             except Exception as e:
                 self._set_status(f" Error: {e}")
@@ -300,21 +334,24 @@ class UnifiedSpectrumViewer:
                 aps = scan_wifi_cross_platform()
                 nets = []
                 for ap in aps:
-                    nets.append({
-                        'ssid': ap.ssid,
-                        'bssid': ap.bssid,
-                        'signal_percent': int(ap.signal_percent),
-                        'channel': int(ap.channel),
-                        'frequency_mhz': int(ap.frequency_mhz),
-                        'band': ap.band,
-                        'auth': getattr(ap, 'auth', 'Unknown'),
-                        'cipher': getattr(ap, 'cipher', 'Unknown'),
-                    })
+                    nets.append(
+                        {
+                            'ssid': ap.ssid,
+                            'bssid': ap.bssid,
+                            'signal_percent': int(ap.signal_percent),
+                            'channel': int(ap.channel),
+                            'frequency_mhz': int(ap.frequency_mhz),
+                            'band': ap.band,
+                            'auth': getattr(ap, 'auth', 'Unknown'),
+                            'cipher': getattr(ap, 'cipher', 'Unknown'),
+                        }
+                    )
                 return nets
             except Exception:
                 pass
         # Fallback simulation
         import random
+
         base = [
             {'ssid': 'Home_WiFi_5G', 'channel': 36, 'band': '5GHz'},
             {'ssid': 'Neighbor_2G', 'channel': 1, 'band': '2.4GHz'},
@@ -325,17 +362,23 @@ class UnifiedSpectrumViewer:
         nets = []
         for b in base:
             if random.random() > 0.25:
-                freq = 2412 + (b['channel']-1)*5 if b['band']=='2.4GHz' else 5000 + b['channel']*5
-                nets.append({
-                    'ssid': b['ssid'],
-                    'bssid': f"aa:bb:cc:dd:ee:{random.randint(10,99)}",
-                    'signal_percent': random.randint(30, 100),
-                    'channel': b['channel'],
-                    'frequency_mhz': freq,
-                    'band': b['band'],
-                    'auth': 'WPA2',
-                    'cipher': 'AES',
-                })
+                freq = (
+                    2412 + (b['channel'] - 1) * 5
+                    if b['band'] == '2.4GHz'
+                    else 5000 + b['channel'] * 5
+                )
+                nets.append(
+                    {
+                        'ssid': b['ssid'],
+                        'bssid': f"aa:bb:cc:dd:ee:{random.randint(10, 99)}",
+                        'signal_percent': random.randint(30, 100),
+                        'channel': b['channel'],
+                        'frequency_mhz': freq,
+                        'band': b['band'],
+                        'auth': 'WPA2',
+                        'cipher': 'AES',
+                    }
+                )
         return nets
 
     def _process_networks(self, networks):
@@ -366,7 +409,9 @@ class UnifiedSpectrumViewer:
     def _stable_id(self, net):
         bssid = net.get('bssid') or '00:00:00:00:00:00'
         suffix = ''.join(bssid.split(':')[-3:]) or 'UNKNOWN'
-        band_code = '2' if net.get('band') == '2.4GHz' else '5' if net.get('band') == '5GHz' else '6'
+        band_code = (
+            '2' if net.get('band') == '2.4GHz' else '5' if net.get('band') == '5GHz' else '6'
+        )
         ch = int(net.get('channel') or 0)
         return f"{band_code}{ch:02d}-{suffix.upper()}"
 
@@ -377,8 +422,11 @@ class UnifiedSpectrumViewer:
         sorted_nets = sorted(self.networks, key=lambda n: n['signal_percent'], reverse=True)
         for net in sorted_nets:
             bars = "" * (net['signal_percent'] // 20) + "" * (5 - net['signal_percent'] // 20)
-            band_icon = '' if net['band']=='2.4GHz' else '' if net['band']=='5GHz' else ''
-            self.network_listbox.insert(tk.END, f"[{net['custom_id']}] {band_icon} {net['ssid'][:18]:18} {bars} {net['signal_percent']:3d}% Ch{net['channel']:2d}")
+            band_icon = '' if net['band'] == '2.4GHz' else '' if net['band'] == '5GHz' else ''
+            self.network_listbox.insert(
+                tk.END,
+                f"[{net['custom_id']}] {band_icon} {net['ssid'][:18]:18} {bars} {net['signal_percent']:3d}% Ch{net['channel']:2d}",
+            )
         # Canvases
         self._draw_spectrum()
         self._draw_interference()
@@ -400,13 +448,13 @@ class UnifiedSpectrumViewer:
 
     def _show_network_details(self, net):
         details = [
-            f" {net.get('custom_id','N/A')} | {net['ssid']}",
-            f"BSSID: {net.get('bssid','')}",
+            f" {net.get('custom_id', 'N/A')} | {net['ssid']}",
+            f"BSSID: {net.get('bssid', '')}",
             f"Band/Ch: {net['band']} / {net['channel']}  ({net['frequency_mhz']} MHz)",
-            f"Signal: {net['signal_percent']}%  RSSI{-90 + net['signal_percent']*0.6:.0f} dBm",
+            f"Signal: {net['signal_percent']}%  RSSI{-90 + net['signal_percent'] * 0.6:.0f} dBm",
             f"Auth: {net['auth']}  Cipher: {net['cipher']}",
-            f"First Seen: {net.get('first_seen','')}  Last Seen: {net.get('last_seen','')}",
-            f"Detections: {net.get('detection_count',1)}",
+            f"First Seen: {net.get('first_seen', '')}  Last Seen: {net.get('last_seen', '')}",
+            f"Detections: {net.get('detection_count', 1)}",
         ]
         self.detail_text.delete('1.0', tk.END)
         self.detail_text.insert('1.0', "\n".join(details))
@@ -418,11 +466,13 @@ class UnifiedSpectrumViewer:
         width = max(600, c.winfo_width())
         height = max(400, c.winfo_height())
         if not self.networks:
-            c.create_text(width//2, height//2, text="No data", fill='#666666', font=('Segoe UI', 14))
+            c.create_text(
+                width // 2, height // 2, text="No data", fill='#666666', font=('Segoe UI', 14)
+            )
             return
         margin = 50
-        chart_w = width - margin*2
-        chart_h = height - margin*2
+        chart_w = width - margin * 2
+        chart_h = height - margin * 2
         nets = sorted(self.networks, key=lambda n: n['channel'])
         n = len(nets)
         bar_w = max(12, chart_w // max(1, n) - 6)
@@ -431,9 +481,21 @@ class UnifiedSpectrumViewer:
             h = int((net['signal_percent'] / 100) * chart_h)
             y0 = height - margin - h
             y1 = height - margin
-            color = self.palette['band_24'] if net['band']=='2.4GHz' else self.palette['band_5'] if net['band']=='5GHz' else self.palette['band_6']
-            c.create_rectangle(x, y0, x+bar_w, y1, fill=color, outline='white')
-            c.create_text(x + bar_w//2, y1 + 12, text=f"Ch{net['channel']}", fill='white', font=('Segoe UI', 9))
+            color = (
+                self.palette['band_24']
+                if net['band'] == '2.4GHz'
+                else self.palette['band_5']
+                if net['band'] == '5GHz'
+                else self.palette['band_6']
+            )
+            c.create_rectangle(x, y0, x + bar_w, y1, fill=color, outline='white')
+            c.create_text(
+                x + bar_w // 2,
+                y1 + 12,
+                text=f"Ch{net['channel']}",
+                fill='white',
+                font=('Segoe UI', 9),
+            )
 
     def _draw_interference(self):
         c = self.interf_canvas
@@ -441,26 +503,47 @@ class UnifiedSpectrumViewer:
         width = max(600, c.winfo_width())
         y = 40
         if not self.networks:
-            c.create_text(width//2, y, text="No data", fill='#666666', font=('Segoe UI', 14))
+            c.create_text(width // 2, y, text="No data", fill='#666666', font=('Segoe UI', 14))
             return
         usage = defaultdict(list)
         for net in self.networks:
             usage[net['channel']].append(net)
         for ch, nets in sorted(usage.items()):
             x = 50
-            c.create_text(10, y+20, text=f"Ch {ch}", fill='#C8CDD7', anchor='w', font=('Segoe UI', 10, 'bold'))
+            c.create_text(
+                10,
+                y + 20,
+                text=f"Ch {ch}",
+                fill='#C8CDD7',
+                anchor='w',
+                font=('Segoe UI', 10, 'bold'),
+            )
             for net in nets:
                 size = max(18, net['signal_percent'] // 3)
-                color = self.palette['band_24'] if net['band']=='2.4GHz' else self.palette['band_5']
-                c.create_oval(x, y, x+size, y+size, fill=color, outline='white')
-                c.create_text(x+size//2, y+size+10, text=net['ssid'][:10], fill='white', font=('Segoe UI', 8))
+                color = (
+                    self.palette['band_24'] if net['band'] == '2.4GHz' else self.palette['band_5']
+                )
+                c.create_oval(x, y, x + size, y + size, fill=color, outline='white')
+                c.create_text(
+                    x + size // 2,
+                    y + size + 10,
+                    text=net['ssid'][:10],
+                    fill='white',
+                    font=('Segoe UI', 8),
+                )
                 x += size + 10
             y += 70
 
         # Intent cue
         if self.intent_mode.get() == 'Interference Mitigation':
-            c.create_text(width - 10, 14, text='Intent: Interference', fill='#00FFFF',
-                          anchor='e', font=('Segoe UI', 10, 'bold'))
+            c.create_text(
+                width - 10,
+                14,
+                text='Intent: Interference',
+                fill='#00FFFF',
+                anchor='e',
+                font=('Segoe UI', 10, 'bold'),
+            )
 
     def _draw_security(self):
         c = self.security_canvas
@@ -468,9 +551,9 @@ class UnifiedSpectrumViewer:
         width = max(600, c.winfo_width())
         y = 40
         if not self.networks:
-            c.create_text(width//2, y, text="No data", fill='#666666', font=('Segoe UI', 14))
+            c.create_text(width // 2, y, text="No data", fill='#666666', font=('Segoe UI', 14))
             return
-        buckets = {'Excellent':0, 'Good':0, 'Fair':0, 'Poor':0, 'Critical':0}
+        buckets = {'Excellent': 0, 'Good': 0, 'Fair': 0, 'Poor': 0, 'Critical': 0}
         for net in self.networks:
             level = self._security_level(net)
             if 'Excellent' in level:
@@ -484,50 +567,76 @@ class UnifiedSpectrumViewer:
             else:
                 buckets['Critical'] += 1
         colors = {
-            'Excellent':'#00FF00','Good':'#FFFF00','Fair':'#FFAA00','Poor':'#FF6600','Critical':'#FF0000'
+            'Excellent': '#00FF00',
+            'Good': '#FFFF00',
+            'Fair': '#FFAA00',
+            'Poor': '#FF6600',
+            'Critical': '#FF0000',
         }
         x = 50
         for level, count in buckets.items():
             w = int((count / max(1, len(self.networks))) * (width - 100))
-            c.create_rectangle(x, y, x+w, y+30, fill=colors[level], outline='white')
-            c.create_text(x+6, y+15, text=f"{level}: {count}", anchor='w', fill='black', font=('Segoe UI', 10, 'bold'))
+            c.create_rectangle(x, y, x + w, y + 30, fill=colors[level], outline='white')
+            c.create_text(
+                x + 6,
+                y + 15,
+                text=f"{level}: {count}",
+                anchor='w',
+                fill='black',
+                font=('Segoe UI', 10, 'bold'),
+            )
             y += 40
 
         # Intent cue
         if self.intent_mode.get() == 'Security Audit':
-            c.create_text(width - 10, 14, text='Intent: Security Audit', fill='#00FFFF',
-                          anchor='e', font=('Segoe UI', 10, 'bold'))
+            c.create_text(
+                width - 10,
+                14,
+                text='Intent: Security Audit',
+                fill='#00FFFF',
+                anchor='e',
+                font=('Segoe UI', 10, 'bold'),
+            )
 
     def _draw_lidar_map(self):
         c = self.lidar_canvas
         c.delete('all')
         width = max(600, c.winfo_width())
         height = max(400, c.winfo_height())
-        cx, cy = width//2, height//2
+        cx, cy = width // 2, height // 2
         # center point
-        c.create_oval(cx-6, cy-6, cx+6, cy+6, fill='gold', outline='white')
-        c.create_text(cx, cy-14, text='YOU', fill='gold', font=('Segoe UI', 9, 'bold'))
+        c.create_oval(cx - 6, cy - 6, cx + 6, cy + 6, fill='gold', outline='white')
+        c.create_text(cx, cy - 14, text='YOU', fill='gold', font=('Segoe UI', 9, 'bold'))
         if not self.networks:
-            c.create_text(cx, cy+10, text='Waiting for scans...', fill='#666666', font=('Segoe UI', 12))
+            c.create_text(
+                cx, cy + 10, text='Waiting for scans...', fill='#666666', font=('Segoe UI', 12)
+            )
             return
         import math
+
         for i, net in enumerate(self.networks):
             # pseudo-distance inversely related to signal
             distance = max(20, int((100 - net['signal_percent']) * 2))
-            angle = (net['channel'] * 30 + i*37) % 360
+            angle = (net['channel'] * 30 + i * 37) % 360
             rad = math.radians(angle)
             x = cx + int(distance * math.cos(rad))
             y = cy + int(distance * math.sin(rad))
-            color = self.palette['band_24'] if net['band']=='2.4GHz' else self.palette['band_5']
-            r = max(3, net['signal_percent']//20)
-            c.create_oval(x-r, y-r, x+r, y+r, fill=color, outline='white')
+            color = self.palette['band_24'] if net['band'] == '2.4GHz' else self.palette['band_5']
+            r = max(3, net['signal_percent'] // 20)
+            c.create_oval(x - r, y - r, x + r, y + r, fill=color, outline='white')
             if net['signal_percent'] > 60:
-                c.create_text(x, y-12, text=net['ssid'][:10], fill='white', font=('Segoe UI', 8))
+                c.create_text(x, y - 12, text=net['ssid'][:10], fill='white', font=('Segoe UI', 8))
 
         # Intent cue
         if self.intent_mode.get() == 'Site Survey / Mapping':
-            c.create_text(width - 10, 14, text='Intent: Site Survey', fill='#00FFFF',
-                          anchor='e', font=('Segoe UI', 10, 'bold'))
+            c.create_text(
+                width - 10,
+                14,
+                text='Intent: Site Survey',
+                fill='#00FFFF',
+                anchor='e',
+                font=('Segoe UI', 10, 'bold'),
+            )
 
     def _draw_intent_overlays(self):
         """Lightweight overlays on the spectrum canvas and status to reflect intent."""
@@ -536,8 +645,15 @@ class UnifiedSpectrumViewer:
             c = self.spectrum_canvas
             c.delete('intent_label')
             width = max(600, c.winfo_width())
-            c.create_text(width - 10, 14, text='Intent: Monitoring', fill='#00FFFF',
-                          anchor='e', font=('Segoe UI', 10, 'bold'), tags=('intent_label',))
+            c.create_text(
+                width - 10,
+                14,
+                text='Intent: Monitoring',
+                fill='#00FFFF',
+                anchor='e',
+                font=('Segoe UI', 10, 'bold'),
+                tags=('intent_label',),
+            )
 
     # ---------- Utils ----------
     def _security_level(self, network):
@@ -569,13 +685,15 @@ class UnifiedSpectrumViewer:
         if not self.networks:
             messagebox.showinfo("Export", "No data to export")
             return
-        filename = filedialog.asksaveasfilename(defaultextension='.json',
-                                                filetypes=[("JSON files","*.json"), ("CSV files","*.csv")])
+        filename = filedialog.asksaveasfilename(
+            defaultextension='.json', filetypes=[("JSON files", "*.json"), ("CSV files", "*.csv")]
+        )
         if not filename:
             return
         try:
             if filename.endswith('.csv'):
                 import csv
+
                 with open(filename, 'w', newline='', encoding='utf-8') as f:
                     fieldnames = list(self.networks[0].keys())
                     writer = csv.DictWriter(f, fieldnames=fieldnames)
