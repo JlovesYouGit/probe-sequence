@@ -1,4 +1,4 @@
-# Core dependencies for NETesSpectrumBench
+# Core dependencies for SpectrumAnalyzer Pro
 requests>=2.31.0
 folium>=0.16.0
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Setup script for NETesSpectrumBench
+Setup script for SpectrumAnalyzer Pro
 """
 
 from setuptools import setup, find_packages
@@ -19,14 +19,14 @@ with open('requirements.txt', 'r') as f:
             requirements.append(line)
 
 setup(
-    name="netesspectrumbench",
+    name="spectrum-analyzer-pro",
     version="1.0.0",
-    author="NETesSpectrumBench Team",
-    author_email="support@netesspectrumbench.com",
-    description="WiFi Spectrum Analysis and Network Testing Tool",
+    author="SpectrumAnalyzer Pro Team",
+    author_email="support@spectrumanalyzer-pro.com",
+    description="Professional WiFi Spectrum Analysis and Network Testing Suite",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/JlovesYouGit/NETesSpectrumBench",
+    url="https://github.com/JlovesYouGit/SpectrumAnalyzer-Pro",
     packages=find_packages(),
     classifiers=[
         "Development Status :: 4 - Beta",
@@ -63,8 +63,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'netesspectrumbench=main:main',
-            'spectrum-bench=main:main',
+            'spectrum-analyzer-pro=main:main',
+            'spectrum-pro=main:main',
         ],
     },
     include_package_data=True,
@@ -74,9 +74,9 @@ setup(
         'spectrum_grabber': ['*.py'],
     },
     project_urls={
-        "Bug Reports": "https://github.com/JlovesYouGit/NETesSpectrumBench/issues",
-        "Source": "https://github.com/JlovesYouGit/NETesSpectrumBench",
-        "Documentation": "https://github.com/JlovesYouGit/NETesSpectrumBench/blob/main/README.md",
+        "Bug Reports": "https://github.com/JlovesYouGit/SpectrumAnalyzer-Pro/issues",
+        "Source": "https://github.com/JlovesYouGit/SpectrumAnalyzer-Pro",
+        "Documentation": "https://github.com/JlovesYouGit/SpectrumAnalyzer-Pro/blob/main/README.md",
     },
     keywords="wifi spectrum analysis network testing monitoring",
     zip_safe=False,

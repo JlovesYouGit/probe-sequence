@@ -1,5 +1,5 @@
 @echo off
-echo Starting NETesSpectrumBench...
+echo Starting SpectrumAnalyzer Pro...
 echo.
 
 REM Check if Python is installed
@@ -38,7 +38,7 @@ if errorlevel 1 (
 
 REM Run the application
 echo.
-echo Starting NETesSpectrumBench GUI...
+echo Starting SpectrumAnalyzer Pro GUI...
 echo.
 python main.py gui
 

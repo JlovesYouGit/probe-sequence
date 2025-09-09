@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build script for creating NETesSpectrumBench executable.
+Build script for creating SpectrumAnalyzer Pro executable.
 Uses PyInstaller to create a standalone executable.
 """
 
@@ -91,7 +91,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='NETesSpectrumBench',
+    name='SpectrumAnalyzer-Pro',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -108,7 +108,7 @@ exe = EXE(
 )
 '''
     
-    with open('NETesSpectrumBench.spec', 'w') as f:
+    with open('SpectrumAnalyzer-Pro.spec', 'w') as f:
         f.write(spec_content)
     
     print("✅ Created PyInstaller spec file")
@@ -125,11 +125,11 @@ def build_executable():
             shutil.rmtree('dist')
         
         # Run PyInstaller
-        cmd = [sys.executable, "-m", "PyInstaller", "--clean", "NETesSpectrumBench.spec"]
+        cmd = [sys.executable, "-m", "PyInstaller", "--clean", "SpectrumAnalyzer-Pro.spec"]
         subprocess.check_call(cmd)
         
         print("✅ Executable built successfully!")
-        print(f"📁 Executable location: {Path('dist/NETesSpectrumBench.exe').absolute()}")
+        print(f"📁 Executable location: {Path('dist/SpectrumAnalyzer-Pro.exe').absolute()}")
         
         return True
         
@@ -140,28 +140,28 @@ def build_executable():
 def create_installer_script():
     """Create a simple installer script."""
     installer_content = '''@echo off
-echo Installing NETesSpectrumBench...
+echo Installing SpectrumAnalyzer Pro...
 
 REM Create installation directory
-set INSTALL_DIR=%PROGRAMFILES%\\NETesSpectrumBench
+set INSTALL_DIR=%PROGRAMFILES%\\SpectrumAnalyzer-Pro
 if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
 
 REM Copy executable
-copy "NETesSpectrumBench.exe" "%INSTALL_DIR%\\"
+copy "SpectrumAnalyzer-Pro.exe" "%INSTALL_DIR%\\"
 
 REM Create desktop shortcut
 set DESKTOP=%USERPROFILE%\\Desktop
-echo [InternetShortcut] > "%DESKTOP%\\NETesSpectrumBench.lnk"
-echo URL=file:///%INSTALL_DIR%\\NETesSpectrumBench.exe >> "%DESKTOP%\\NETesSpectrumBench.lnk"
+echo [InternetShortcut] > "%DESKTOP%\\SpectrumAnalyzer-Pro.lnk"
+echo URL=file:///%INSTALL_DIR%\\SpectrumAnalyzer-Pro.exe >> "%DESKTOP%\\SpectrumAnalyzer-Pro.lnk"
 
 REM Add to PATH (optional)
 setx PATH "%PATH%;%INSTALL_DIR%" /M
 
 echo.
 echo Installation complete!
-echo You can now run NETesSpectrumBench from:
+echo You can now run SpectrumAnalyzer Pro from:
 echo - Desktop shortcut
-echo - Command line: NETesSpectrumBench
+echo - Command line: SpectrumAnalyzer-Pro
 echo - Start menu
 echo.
 pause
@@ -174,7 +174,7 @@ pause
 
 def main():
     """Main build process."""
-    print("🚀 NETesSpectrumBench Build Script")
+    print("🚀 SpectrumAnalyzer Pro Build Script")
     print("=" * 40)
     
     # Check Python version
@@ -198,7 +198,7 @@ def main():
     
     print("\n🎉 Build process completed!")
     print("\nNext steps:")
-    print("1. Test the executable: dist/NETesSpectrumBench.exe")
+    print("1. Test the executable: dist/SpectrumAnalyzer-Pro.exe")
     print("2. Run installer (as admin): dist/install.bat")
     print("3. Distribute the dist/ folder to users")
     

@@ -1,6 +1,6 @@
-# NETesSpectrumBench
+# SpectrumAnalyzer Pro
 
-A comprehensive cross-platform WiFi spectrum analysis and network testing tool featuring:
+A professional cross-platform WiFi spectrum analysis and network testing suite featuring:
 
 1. **WiFi Spectrum Scanning** - Advanced WiFi access point detection with signal analysis
 2. **Tower Location Mapping** - Radio/communication tower locations from OpenStreetMap
@@ -96,7 +96,7 @@ python build_exe.py
 ```
 
 The executable will be created in the `dist/` folder. You can then:
-1. Test it: `dist/NETesSpectrumBench.exe`
+1. Test it: `dist/SpectrumAnalyzer-Pro.exe`
 2. Install it system-wide: Run `dist/install.bat` as administrator
 3. Distribute the entire `dist/` folder to users
 
@@ -104,8 +104,8 @@ The executable will be created in the `dist/` folder. You can then:
 
 **Option 1: Run from source (developers)**
 ```bash
-git clone https://github.com/JlovesYouGit/NETesSpectrumBench.git
-cd NETesSpectrumBench
+git clone https://github.com/JlovesYouGit/SpectrumAnalyzer-Pro.git
+cd SpectrumAnalyzer-Pro
 pip install -r requirements.txt
 python main.py
 ```
@@ -113,12 +113,12 @@ python main.py
 **Option 2: Install as package**
 ```bash
 pip install -e .
-netesspectrumbench
+spectrum-analyzer-pro
 ```
 
 **Option 3: Use standalone executable**
 - Download the latest release
-- Run `NETesSpectrumBench.exe`
+- Run `SpectrumAnalyzer-Pro.exe`
 - No Python installation required!
 
 ## Notes

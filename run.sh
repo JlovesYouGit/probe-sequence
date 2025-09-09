@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "Starting NETesSpectrumBench..."
+echo "Starting SpectrumAnalyzer Pro..."
 echo
 
 # Check if Python is installed
@@ -66,7 +66,7 @@ fi
 
 # Run the application
 echo
-echo "Starting NETesSpectrumBench GUI..."
+echo "Starting SpectrumAnalyzer Pro GUI..."
 echo "Note: You may need to run with sudo for WiFi scanning privileges"
 echo
 

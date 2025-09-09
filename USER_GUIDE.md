@@ -1,8 +1,8 @@
-# NETesSpectrumBench User Guide
+# SpectrumAnalyzer Pro User Guide
 
 ## Overview
 
-NETesSpectrumBench is a comprehensive WiFi spectrum analysis and network testing tool that provides:
+SpectrumAnalyzer Pro is a professional WiFi spectrum analysis and network testing suite that provides:
 
 - **Real-time WiFi scanning** with advanced signal analysis
 - **3D spectrum visualization** for interference detection
@@ -22,8 +22,8 @@ NETesSpectrumBench is a comprehensive WiFi spectrum analysis and network testing
 
 1. **Download the repository:**
    ```bash
-   git clone https://github.com/JlovesYouGit/NETesSpectrumBench.git
-   cd NETesSpectrumBench
+   git clone https://github.com/JlovesYouGit/SpectrumAnalyzer-Pro.git
+   cd SpectrumAnalyzer-Pro
    ```
 
 2. **Install dependencies:**

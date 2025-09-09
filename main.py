@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-NETesSpectrumBench - WiFi Spectrum Analysis and Network Testing Tool
+SpectrumAnalyzer Pro - WiFi Spectrum Analysis and Network Testing Suite
 Main entry point for the application.
 """
 
@@ -85,7 +85,7 @@ def run_spectrum_analysis():
 def show_help():
     """Show detailed help information."""
     help_text = """
-NETesSpectrumBench - WiFi Spectrum Analysis and Network Testing Tool
+SpectrumAnalyzer Pro - WiFi Spectrum Analysis and Network Testing Suite
 
 USAGE:
     python main.py [command] [options]
@@ -127,7 +127,7 @@ For more information, see README.md
 def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(
-        description="NETesSpectrumBench - WiFi Spectrum Analysis Tool",
+        description="SpectrumAnalyzer Pro - WiFi Spectrum Analysis Suite",
         add_help=False
     )
     
@@ -147,7 +147,7 @@ def main():
         show_help()
         return 0
     
-    print("🌐 NETesSpectrumBench - WiFi Spectrum Analysis Tool")
+    print("🌐 SpectrumAnalyzer Pro - WiFi Spectrum Analysis Suite")
     print("=" * 50)
     
     success = False
