@@ -105,6 +105,14 @@ python build_exe.py
 # The executable will be created in the dist/ directory
 ```
 
+## 🔬 Technical Notice: RF Analyzer vs. Theoretical TESA Simulation
+
+This codebase contains two distinct functional layers:
+
+1. **RF Spectrum Analyzer & Network Mapping (Fully Functional)**: Implements actual, real-world WiFi network scanning, RSSI measuring, and cellular tower queries (via the OpenStreetMap Overpass API) alongside real-time 2D/3D visualizations and reports.
+2. **TESA & Blockchain Bridge (Theoretical/Simulation)**: Implements a deterministic simulation framework modeling dimensional mapping, resonance frequencies, and "key derivation" concepts. 
+   - *Security Note*: The key derivation system (`blockchain_tesa_bridge.py`) does **not** cryptographically recover or break actual private keys for arbitrary Bitcoin addresses (which is mathematically impossible under modern cryptographic standards due to the one-way nature of SHA-256, RIPEMD-160, and ECDSA discrete logarithm constraints). Instead, it runs deterministic hashing cascades using the input address as a seed to model how a theoretical resonance bridge would match parameters.
+
 ## 🤝 Contributing
 
 1. Fork the repository
